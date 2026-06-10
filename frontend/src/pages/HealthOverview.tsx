@@ -1,124 +1,114 @@
-import React from 'react';
-import { Table, Tag, Progress, Button, Row, Col, Card, Statistic } from 'antd';
+import React, { useMemo } from 'react';
+import { Card, Progress, Badge, Tag, Space } from 'antd';
+import { TrendingUp, TrendingDown, Minus, Heart, Calendar, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Activity, AlertTriangle, Factory } from 'lucide-react';
-import type { ColumnsType } from 'antd/es/table';
+import { useDevices } from '../store';
+import type { Device } from '../types';
+import EmptyState from '../components/common/EmptyState';
+import ReactECharts from 'echarts-for-react';
 
-interface DeviceHealth {
-  key: string;
-  id: string;
-  name: string;
-  healthScore: number;
-  trend: 'up' | 'down' | 'stable';
-  prediction: string;
-}
+const TREND_ICONS = {
+  up: { Icon: TrendingUp, color: 'text-green-500', label: '上升' },
+  down: { Icon: TrendingDown, color: 'text-red-500', label: '下降' },
+  stable: { Icon: Minus, color: 'text-slate-400', label: '平稳' },
+};
+
+const STATUS_BADGE = {
+  running: { status: 'success', text: '运行中' },
+  warning: { status: 'warning', text: '警告' },
+  stopped: { status: 'error', text: '停机' },
+  maintenance: { status: 'default', text: '维修中' },
+} as const;
+
+const DeviceHealthCard: React.FC<{ device: Device; onClick?: () => void }> = ({ device, onClick }) => {
+  const { Icon: TrendIcon, color, label } = TREND_ICONS[device.healthTrend];
+  const badge = STATUS_BADGE[device.status];
+  const isHealthy = device.healthScore >= 80;
+  return (
+    <Card
+      size="small"
+      className={`hover:shadow-md transition-shadow cursor-pointer ${isHealthy ? '' : 'border-amber-300'}`}
+      onClick={onClick}
+    >
+      <div className="flex items-center gap-3 mb-3">
+        <div className="relative">
+          <div className={`p-2 rounded-lg ${isHealthy ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'}`}>
+            <Heart size={20} fill="currentColor" />
+          </div>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="font-semibold text-slate-800 truncate">{device.name}</div>
+          <div className="text-xs text-slate-500 font-mono">{device.id}</div>
+        </div>
+        <Badge status={badge.status as any} text={badge.text} />
+      </div>
+      <div className="space-y-2">
+        <div className="flex justify-between text-sm">
+          <span className="text-slate-500">健康评分</span>
+          <span className={`font-bold ${
+            device.healthScore >= 80 ? 'text-green-600' : device.healthScore >= 60 ? 'text-amber-600' : 'text-red-600'
+          }`}>{device.healthScore}</span>
+        </div>
+        <Progress
+          percent={device.healthScore}
+          showInfo={false}
+          strokeColor={device.healthScore >= 80 ? '#10B981' : device.healthScore >= 60 ? '#F59E0B' : '#EF4444'}
+          size="small"
+        />
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-500 flex items-center gap-1">
+            <TrendIcon size={12} className={color} /> {label}
+          </span>
+          <span className="text-slate-400">上次保养: {device.lastMaintenance}</span>
+        </div>
+        {device.prediction && (
+          <div className="text-xs text-slate-500 bg-slate-50 p-2 rounded mt-2 border border-slate-100">
+            {device.prediction}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+};
 
 const HealthOverview: React.FC = () => {
+  const devices = useDevices();
   const navigate = useNavigate();
 
-  const lineStats = [
-    { line: 'A车间 - 1号产线', avgHealth: 92, total: 12, warnings: 0 },
-    { line: 'A车间 - 2号产线', avgHealth: 78, total: 15, warnings: 2 },
-    { line: 'B车间 - 1号产线', avgHealth: 55, total: 10, warnings: 4 },
-    { line: 'C车间 - 3号产线', avgHealth: 88, total: 8, warnings: 1 },
-  ];
+  const stats = useMemo(() => {
+    const healthy = devices.filter(d => d.healthScore >= 80);
+    const warning = devices.filter(d => d.healthScore >= 60 && d.healthScore < 80);
+    const critical = devices.filter(d => d.healthScore < 60);
+    const declining = devices.filter(d => d.healthTrend === 'down');
+    return { healthy, warning, critical, declining, total: devices.length };
+  }, [devices]);
 
-  const data: DeviceHealth[] = [
-    { key: '1', id: 'CNC-001', name: '立式加工中心', healthScore: 85, trend: 'down', prediction: '预计 3 天内出现警告' },
-    { key: '2', id: 'ROBOT-03', name: '焊接机器人', healthScore: 62, trend: 'stable', prediction: '维保已逾期' },
-    { key: '3', id: 'CONV-102', name: '主传送带', healthScore: 45, trend: 'down', prediction: '即将发生严重故障' },
-    { key: '4', id: 'AGV-05', name: '物流 AGV', healthScore: 98, trend: 'up', prediction: '状态良好' },
-  ];
-
-  const columns: ColumnsType<DeviceHealth> = [
-    { title: '设备编号', dataIndex: 'id', key: 'id' },
-    { title: '设备名称', dataIndex: 'name', key: 'name' },
-    { 
-      title: '健康评分', 
-      dataIndex: 'healthScore', 
-      key: 'healthScore',
-      sorter: (a, b) => a.healthScore - b.healthScore,
-      render: (score) => (
-        <Progress percent={score} steps={10} strokeColor={score < 60 ? '#ff4d4f' : score < 80 ? '#faad14' : '#52c41a'} />
-      )
-    },
-    { 
-      title: '趋势', 
-      dataIndex: 'trend', 
-      key: 'trend',
-      render: (trend) => {
-        const labels = { up: '上升', down: '下降', stable: '稳定' };
-        return <Tag color={trend === 'down' ? 'red' : trend === 'up' ? 'green' : 'blue'}>{labels[trend as keyof typeof labels]}</Tag>;
-      }
-    },
-    { title: 'AI 预测建议', dataIndex: 'prediction', key: 'prediction' },
-    {
-      title: '操作',
-      key: 'action',
-      render: (_, record) => (
-        <Button type="link" onClick={() => navigate(`/devices/${record.id}`)}>查看 360 报告</Button>
-      )
-    }
-  ];
+  const avg = devices.length
+    ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / devices.length)
+    : 0;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">健康 360 总览</h1>
-        <p className="text-slate-500">全厂设备健康状态全局视图及 AI 预测分析。</p>
+        <h1 className="text-2xl font-bold text-slate-800">健康度总览</h1>
+        <p className="text-slate-500">基于多源传感数据的设备健康评分与趋势分析</p>
       </div>
 
-      <Row gutter={[16, 16]}>
-        {lineStats.map(stat => (
-          <Col span={12} key={stat.line}>
-            <Card className="shadow-sm border-slate-200">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                    <Zap size={20} />
-                  </div>
-                  <div>
-                    <div className="text-sm text-slate-500">产线健康度</div>
-                    <div className="font-bold text-slate-800">{stat.line}</div>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className={`text-2xl font-bold ${stat.avgHealth < 60 ? 'text-red-500' : stat.avgHealth < 80 ? 'text-amber-500' : 'text-green-500'}`}>
-                    {stat.avgHealth}%
-                  </div>
-                </div>
-              </div>
-              <Progress 
-                percent={stat.avgHealth} 
-                strokeColor={stat.avgHealth < 60 ? '#ff4d4f' : stat.avgHealth < 80 ? '#faad14' : '#52c41a'} 
-                showInfo={false}
-              />
-              <div className="mt-4 flex justify-between">
-                <Statistic 
-                  title="设备总数" 
-                  value={stat.total} 
-                  prefix={<Activity size={14} className="mr-1" />}
-                  valueStyle={{ fontSize: '16px' }}
-                />
-                <Statistic 
-                  title="异常告警" 
-                  value={stat.warnings} 
-                  prefix={<AlertTriangle size={14} className="mr-1 text-red-500" />}
-                  valueStyle={{ fontSize: '16px', color: stat.warnings > 0 ? '#ff4d4f' : 'inherit' }}
-                />
-              </div>
-            </Card>
-          </Col>
-        ))}
-      </Row>
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <Card size="small"><div className="text-xs text-slate-500">平均健康度</div><div className="text-2xl font-bold text-blue-600">{avg}%</div></Card>
+        <Card size="small"><div className="text-xs text-slate-500">健康</div><div className="text-2xl font-bold text-green-600">{stats.healthy.length}</div></Card>
+        <Card size="small"><div className="text-xs text-slate-500">亚健康</div><div className="text-2xl font-bold text-amber-500">{stats.warning.length}</div></Card>
+        <Card size="small"><div className="text-xs text-slate-500">需关注</div><div className="text-2xl font-bold text-red-500">{stats.critical.length}</div></Card>
+        <Card size="small"><div className="text-xs text-slate-500">下降趋势</div><div className="text-2xl font-bold text-purple-500">{stats.declining.length}</div></Card>
+      </div>
 
-      <div className="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
-        <div className="mb-4 flex items-center gap-2 font-semibold text-slate-800">
-          <Factory size={18} className="text-blue-500" />
-          全厂设备健康明细
+      {devices.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {devices.map(d => <DeviceHealthCard key={d.id} device={d} onClick={() => navigate(`/devices/${d.id}`)} />)}
         </div>
-        <Table columns={columns} dataSource={data} />
-      </div>
+      ) : (
+        <EmptyState description="暂无设备健康数据" />
+      )}
     </div>
   );
 };

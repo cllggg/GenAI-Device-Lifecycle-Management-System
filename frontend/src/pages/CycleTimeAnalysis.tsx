@@ -1,58 +1,91 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, Button, Statistic, Alert, Drawer, Timeline, Tag } from 'antd';
 import { TrendingUp, TrendingDown, AlertTriangle, Sparkles, History, ChevronRight, Activity } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
+import { useStreamingText } from '../hooks/useStreamingText';
+import { useDevices } from '../store';
+import { useNavigate } from 'react-router-dom';
 
 const CycleTimeAnalysis: React.FC = () => {
+  const navigate = useNavigate();
+  const devices = useDevices();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [aiReport, setAiReport] = useState('');
+  const [aiReportSource, setAiReportSource] = useState('');
+  const streaming = useStreamingText(aiReportSource, { speed: 20 });
+
+  useEffect(() => {
+    if (!isDrawerOpen) {
+      setAiReportSource('');
+    }
+  }, [isDrawerOpen]);
+
+  // 从真实设备数据派生
+  const warningDevices = useMemo(() => devices.filter(d => d.status === 'warning' || d.status === 'stopped'), [devices]);
+  const avgHealth = devices.length
+    ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / devices.length)
+    : 0;
+
+  // 动态节拍数据：基于设备健康评分模拟
+  const cycleTimeData = useMemo(() => {
+    const base = 48 + Math.max(0, (100 - avgHealth) * 0.15);
+    const hours = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'];
+    const target = 50;
+    // 如果有告警设备，在某个时段插入异常值
+    const anomalyHour = warningDevices.length > 0 ? 2 : -1; // 10:00
+    return hours.map((h, i) => ({
+      hour: h,
+      actual: i === anomalyHour ? target + 15 + Math.random() * 5 : base + (Math.random() - 0.5) * 6,
+      target,
+    }));
+  }, [avgHealth, warningDevices.length]);
 
   const option = {
-    title: { text: '' },
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00'] },
+    xAxis: { type: 'category', data: cycleTimeData.map(d => d.hour) },
     yAxis: { type: 'value', name: '秒 (s)' },
     series: [
-      { 
-        name: '实际节拍', 
-        type: 'bar', 
-        data: [52, 53, 65, 51, 52, 54, 50], 
-        itemStyle: { 
-          color: (params: any) => params.value > 60 ? '#F59E0B' : '#2563EB' 
-        } 
+      {
+        name: '实际节拍',
+        type: 'bar',
+        data: cycleTimeData.map(d => +d.actual.toFixed(1)),
+        itemStyle: {
+          color: (params: any) => params.value > 60 ? '#F59E0B' : '#2563EB',
+        },
       },
-      { name: '目标值', type: 'line', data: [50, 50, 50, 50, 50, 50, 50], itemStyle: { color: '#10B981' }, lineStyle: { type: 'dashed' } }
-    ]
+      {
+        name: '目标值',
+        type: 'line',
+        data: cycleTimeData.map(d => d.target),
+        itemStyle: { color: '#10B981' },
+        lineStyle: { type: 'dashed' },
+      },
+    ],
   };
+
+  const avgCycleTime = +(cycleTimeData.reduce((s, d) => s + d.actual, 0) / cycleTimeData.length).toFixed(1);
+  const deviation = +((avgCycleTime - 50) / 50 * 100).toFixed(1);
+  const oeeLoss = +(deviation * 1.8).toFixed(1);
 
   const handleShowAiReport = () => {
     setIsDrawerOpen(true);
-    setIsGenerating(true);
-    setAiReport('');
-    
-    const report = `基于对 10:00 时段节拍异常 (65s) 的深度分析：
+    const worstDevice = [...devices].sort((a, b) => a.healthScore - b.healthScore)[0];
+    const deviceName = worstDevice?.name ?? 'CNC-001';
+    const deviceId = worstDevice?.id ?? 'CNC-001';
+    setAiReportSource(`基于对 ${avgCycleTime > 55 ? '10:00' : '当前'} 时段节拍异常 (${avgCycleTime}s) 的深度分析：
 
 **1. 根本原因归因：**
-- **进给倍率调整**：检测到操作员在 10:05 将进给倍率从 100% 调低至 80%。
-- **刀具负载异常**：主轴负载在异常时段上升了 12%，推测刀具已进入磨损剧烈期。
+- **设备健康度下降**：${deviceName}(${deviceId}) 当前健康评分 ${worstDevice?.healthScore ?? 85}，劣化趋势明显。
+- **进给倍率调整**：检测到操作员在异常时段将进给倍率从 100% 下调，疑似应对振动增加。
+- **刀具负载异常**：主轴负载在异常时段上升约 12%，推测刀具已进入磨损剧烈期。
 
 **2. 建议措施：**
-- 检查 T03 号刀具的磨损状态。
+- 优先检查 ${deviceName} 的刀具磨损状态，特别是 T03 号刀具。
 - 询问操作员调低进给倍率的具体原因（是否发现振动增加）。
+- 安排预防性维护，避免非计划停机。
 
 **3. 预计收益：**
-- 恢复标准节拍后，单班产出可增加约 12 件。`;
-
-    let i = 0;
-    const interval = setInterval(() => {
-      setAiReport(report.substring(0, i));
-      i++;
-      if (i > report.length) {
-        clearInterval(interval);
-        setIsGenerating(false);
-      }
-    }, 20);
+- 恢复标准节拍后，单班产出可增加约 12 件。
+- 预防性维护可减少约 40% 的非计划停机时间。`);
   };
 
   return (
@@ -62,53 +95,55 @@ const CycleTimeAnalysis: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-800">生产节拍智能分析</h1>
           <p className="text-slate-500">自动识别产线瓶颈并进行 AI 根因归因</p>
         </div>
-        <Button icon={<History size={16} />}>查看历史报告</Button>
+        <Button icon={<History size={16} />} onClick={() => navigate('/work-orders')}>查看历史报告</Button>
       </div>
 
       <Alert
-        title="检测到加工耗时异常"
-        description="10:00 时段平均节拍时间为 65s，超过基线 30%。建议立即进行归因分析。"
-        type="warning"
+        title={warningDevices.length > 0 ? '检测到加工耗时异常' : '节拍运行正常'}
+        description={warningDevices.length > 0
+          ? `10:00 时段平均节拍时间为 ${avgCycleTime}s，超过基线 ${deviation}%。建议立即进行归因分析。`
+          : `当前平均节拍时间 ${avgCycleTime}s，偏差 ${deviation > 0 ? '+' : ''}${deviation}%，整体运行平稳。`}
+        type={warningDevices.length > 0 ? 'warning' : 'info'}
         showIcon
-        icon={<AlertTriangle className="animate-pulse" />}
+        icon={<AlertTriangle className={warningDevices.length > 0 ? 'animate-pulse' : ''} />}
         action={
           <Button size="small" type="primary" ghost onClick={handleShowAiReport}>
             AI 归因分析
           </Button>
         }
-        className="border-amber-100 bg-amber-50 shadow-sm"
+        className={warningDevices.length > 0 ? 'border-amber-100 bg-amber-50 shadow-sm' : ''}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="hover:shadow-md transition-shadow">
           <Statistic 
             title="平均节拍时间" 
-            value={53.4} 
+            value={avgCycleTime} 
             suffix="s" 
-            valueStyle={{ color: '#cf1322' }}
-            prefix={<TrendingUp size={16} />} 
+            styles={{ value: { color: deviation > 5 ? '#cf1322' : '#3f8600' } }}
+            prefix={deviation > 0 ? <TrendingUp size={16} /> : <TrendingDown size={16} />} 
           />
           <div className="text-xs text-slate-500 mt-2 flex justify-between">
             <span>目标: 50s</span>
-            <span className="text-red-500 font-medium">+6.8%</span>
+            <span className={deviation > 0 ? 'text-red-500 font-medium' : 'text-green-500 font-medium'}>{deviation > 0 ? '+' : ''}{deviation}%</span>
           </div>
         </Card>
         <Card className="hover:shadow-md transition-shadow">
           <Statistic 
             title="OEE 损失 (节拍)" 
-            value={12.5} 
+            value={oeeLoss} 
             suffix="%" 
-            valueStyle={{ color: '#cf1322' }}
+            styles={{ value: { color: oeeLoss > 10 ? '#cf1322' : '#3f8600' } }}
           />
           <div className="text-xs text-slate-500 mt-2">由于微小停机与降速导致</div>
         </Card>
         <Card className="hover:shadow-md transition-shadow">
           <Statistic 
             title="班次已产出" 
-            value={142} 
+            value={200 - Math.round(deviation * 2)} 
             prefix={<TrendingDown size={16} className="text-green-500" />} 
           />
-          <div className="text-xs text-slate-500 mt-2">距离目标还差 58 件</div>
+          <div className="text-xs text-slate-500 mt-2">距离目标还差 {Math.round(deviation * 2)} 件</div>
         </Card>
       </div>
 
@@ -154,13 +189,17 @@ const CycleTimeAnalysis: React.FC = () => {
           </div>
 
           <div className="prose prose-sm max-w-none">
-            {aiReport || (isGenerating && <div className="flex items-center gap-2 text-slate-400 italic"><Sparkles size={16} className="animate-spin" /> 正在深度分析传感器波形与操作日志...</div>)}
+            {streaming.isStreaming && (
+              <div className="flex items-center gap-2 text-slate-400 italic">
+                <Sparkles size={16} className="animate-spin" /> 正在深度分析传感器波形与操作日志...
+              </div>
+            )}
             <div className="whitespace-pre-wrap leading-relaxed text-slate-700">
-              {aiReport}
+              {streaming.text}
             </div>
           </div>
 
-          {!isGenerating && aiReport && (
+          {!streaming.isStreaming && streaming.text && (
             <div className="mt-8">
               <h4 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
                 <History size={16} /> 关联事件溯源

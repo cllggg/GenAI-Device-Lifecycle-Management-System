@@ -1,122 +1,126 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts';
 
-interface RealTimeChartProps {
+export interface ChartThreshold {
+  /** 阈值线对应的纵坐标值 */
+  value: number;
+  /** 阈值标签 */
+  label: string;
+  /** 阈值线颜色 */
+  color: string;
+}
+
+export interface RealTimeChartProps {
   title: string;
   data: number[];
   color?: string;
-  height?: number;
+  /** 单位 (如 '%'、'kW'、'°C') */
+  unit?: string;
+  /** 阈值线 (最多 3 条) */
+  thresholds?: ChartThreshold[];
 }
 
-const RealTimeChart: React.FC<RealTimeChartProps> = ({ title, data, color = '#2563EB', height = 300 }) => {
+const RealTimeChart: React.FC<RealTimeChartProps> = ({ title, data, color = '#2563EB', unit = '', thresholds = [] }) => {
   const chartRef = useRef<ReactECharts>(null);
 
-  const option = {
-    title: {
-      text: title,
-      left: '0',
-      textStyle: {
-        fontSize: 16,
-        fontWeight: 600,
-        color: '#0F172A'
-      }
-    },
-    tooltip: {
-      trigger: 'axis',
-      axisPointer: {
-        type: 'cross',
-        label: {
-          backgroundColor: '#6a7985'
-        }
-      }
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '10%',
-      containLabel: true
-    },
-    dataZoom: [
-      {
-        type: 'inside',
-        start: 0,
-        end: 100
+  const option = useMemo(() => {
+    // 异常点检测：取"上限"或"预警"作为临界值
+    const threshold = thresholds.find(t => t.label.includes('上限') || t.label.includes('预警'));
+    const markPoint: any = threshold ? {
+      symbol: 'pin',
+      symbolSize: 36,
+      itemStyle: { color: '#EF4444' },
+      label: { color: '#fff', fontSize: 9, fontWeight: 'bold' },
+      data: data
+        .map((v, i) => (v > threshold.value ? { coord: [i, v], value: v.toFixed(0) } : null))
+        .filter(Boolean),
+    } : undefined;
+
+    return {
+      tooltip: {
+        trigger: 'axis',
+        formatter: (params: any) => {
+          const p = params[0];
+          return `<b>${p.axisValueLabel}</b><br/>值: <b>${p.data}${unit}</b>`;
+        },
       },
-      {
-        start: 0,
-        end: 100,
-        height: 20,
-        bottom: 10,
-        handleIcon: 'path://M10.7,11.9v-1.3H9.3v1.3c-4.9,0.3-8.8,4.4-8.8,9.4c0,5,3.9,9.1,8.8,9.4v1.3h1.3v-1.3c4.9-0.3,8.8-4.4,8.8-9.4C19.5,16.3,15.6,12.2,10.7,11.9z M13.3,24.4H6.7V23h6.6V24.4z M13.3,19.6H6.7v-1.4h6.6V19.6z',
-        handleSize: '80%',
-        handleStyle: {
-          color: '#fff',
-          shadowBlur: 3,
-          shadowColor: 'rgba(0, 0, 0, 0.6)',
-          shadowOffsetX: 2,
-          shadowOffsetY: 2
-        }
-      }
-    ],
-    xAxis: [
-      {
+      grid: { left: 50, right: 20, top: 20, bottom: 30 },
+      xAxis: {
         type: 'category',
-        boundaryGap: false,
-        data: Array.from({ length: data.length }, (_, i) => i.toString()),
-        show: false
-      }
-    ],
-    yAxis: [
-      {
+        show: false,
+        data: data.map((_, i) => i),
+      },
+      yAxis: {
         type: 'value',
-        splitLine: {
-          lineStyle: {
-            color: '#E2E8F0',
-            type: 'dashed'
-          }
-        }
-      }
-    ],
-    series: [
-      {
-        name: title,
-        type: 'line',
-        stack: 'Total',
-        smooth: true,
-        lineStyle: {
-          width: 0
+        scale: true,
+        axisLabel: {
+          color: '#94a3b8',
+          fontSize: 10,
+          formatter: (v: number) => `${v}${unit}`,
         },
-        showSymbol: false,
-        areaStyle: {
-          opacity: 0.8,
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            {
-              offset: 0,
-              color: color
-            },
-            {
-              offset: 1,
-              color: 'rgba(255, 255, 255, 0.1)'
-            }
-          ])
+        splitLine: { lineStyle: { color: '#f1f5f9' } },
+      },
+      series: [
+        {
+          name: title,
+          type: 'line',
+          data,
+          showSymbol: false,
+          smooth: true,
+          lineStyle: { color, width: 2 },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: color + '60' },
+              { offset: 1, color: color + '00' },
+            ]),
+          },
+          markPoint,
+          markLine: thresholds.length > 0 ? {
+            silent: true,
+            symbol: 'none',
+            label: { color: '#475569', fontSize: 10, position: 'insideEndTop' },
+            data: thresholds.map(t => ({
+              yAxis: t.value,
+              name: t.label,
+              lineStyle: { color: t.color, type: 'dashed', width: 1.5 },
+            })),
+          } : undefined,
         },
-        emphasis: {
-          focus: 'series'
-        },
-        data: data
-      }
-    ]
-  };
+      ],
+      animation: false,
+    };
+  }, [data, color, thresholds, unit, title]);
 
   return (
-    <div className="bg-surface rounded-lg p-6 shadow-sm border border-border">
-      <ReactECharts 
-        ref={chartRef}
-        option={option} 
-        style={{ height: height }} 
-        theme="macarons"
-      />
+    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-4 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+          {title}
+        </h3>
+        <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          {thresholds.map(t => (
+            <span key={t.label} className="flex items-center gap-1">
+              <span className="w-3 h-0.5" style={{ background: t.color }} />
+              {t.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex-1 min-h-[180px]">
+        <ReactECharts
+          ref={chartRef}
+          option={option}
+          style={{ height: '100%', width: '100%' }}
+          notMerge
+          lazyUpdate
+        />
+      </div>
+      <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+        <span>实时</span>
+        <span>当前: <b style={{ color }}>{data.length > 0 ? data[data.length - 1].toFixed(1) : 0}{unit}</b></span>
+      </div>
     </div>
   );
 };

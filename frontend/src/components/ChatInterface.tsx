@@ -8,11 +8,16 @@ import {
   ThumbsDown, 
   FileText, 
   Loader2,
-  Sparkles
+  Sparkles,
+  Zap,
+  Cpu,
+  Wrench
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
-import { Input } from 'antd';
+import { Input, Tag } from 'antd';
+import { useStore } from '../store';
+import { useDevices, useAlerts, useWorkOrders, useParts } from '../store';
 
 interface Message {
   id: string;
@@ -41,7 +46,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
     {
       id: '1',
       role: 'assistant',
-      content: '你好！我是你的 GenAI 维保助手。我可以协助你进行故障诊断、查询维保规程以及备件库存。今天有什么可以帮你的吗？',
+      content: '你好！我是你的 GenAI 维保助手，已连接车间实时数据。',
       timestamp: new Date(),
     }
   ]);
@@ -54,21 +59,102 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
 
   const [isSuccessFeedback, setIsSuccessFeedback] = useState<string | null>(null);
 
+  // 通过 useStore 引用稳定访问，避免 destructuring 警告
+  const storeRef = useRef<ReturnType<typeof useStore> | null>(null);
+  storeRef.current = useStore();
+
+  // 接入真实设备数据上下文
+  const devices = useDevices();
+  const alerts = useAlerts();
+  const workOrders = useWorkOrders();
+  const parts = useParts();
+
+  // 上下文摘要
+  const contextSummary = React.useMemo(() => {
+    const total = devices.length;
+    const running = devices.filter(d => d.status === 'running').length;
+    const warning = devices.filter(d => d.status === 'warning').length;
+    const stopped = devices.filter(d => d.status === 'stopped').length;
+    const avgHealth = total ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / total) : 0;
+    const criticalAlerts = alerts.filter(a => a.level === 'critical').length;
+    const openWOs = workOrders.filter(w => w.status !== 'completed').length;
+    const lowStock = parts.filter(p => p.stock < 5).length;
+    return { total, running, warning, stopped, avgHealth, criticalAlerts, openWOs, lowStock };
+  }, [devices, alerts, workOrders, parts]);
+
+  // 上下文感知的智能回复生成器
+  const generateSmartReply = (query: string): { content: string; citations: Citation[] } => {
+    const q = query.toLowerCase();
+    // 1. 设备健康度相关
+    if (q.includes('健康') || q.includes('评分') || q.includes('健康度') || q.includes('整体')) {
+      const worstDevice = devices.slice().sort((a, b) => a.healthScore - b.healthScore)[0];
+      return {
+        content: `📊 **车间整体健康度报告**\n\n当前 ${contextSummary.total} 台设备中：\n- ✅ 运行中：${contextSummary.running} 台\n- ⚠️ 警告：${contextSummary.warning} 台\n- 🛑 停机：${contextSummary.stopped} 台\n- **平均健康分：${contextSummary.avgHealth}**\n\n🔻 **最需关注设备**：${worstDevice?.id || '-'} ${worstDevice?.name || ''}（健康分 ${worstDevice?.healthScore ?? '-'})\n${worstDevice?.prediction ? `\n💡 AI 预测：${worstDevice.prediction}` : ''}\n\n建议立即查看【设备详情】或生成 AI 诊断报告。`,
+        citations: [{ id: 'c1', title: '设备实时数据', text: `从 ${devices.length} 台设备实时采集` }],
+      };
+    }
+    // 2. 告警相关
+    if (q.includes('告警') || q.includes('异常') || q.includes('问题')) {
+      const critical = alerts.filter(a => a.level === 'critical').slice(0, 3);
+      if (critical.length === 0) {
+        return {
+          content: `✅ 当前无紧急告警，${alerts.length} 条一般告警已记录。车间状态平稳。`,
+          citations: [],
+        };
+      }
+      const lines = critical.map((a, i) => `${i + 1}. [${a.level === 'critical' ? '紧急' : '警告'}] **${a.device}** - ${a.message} (${a.time})`);
+      return {
+        content: `🚨 **当前活跃告警** (${contextSummary.criticalAlerts} 条紧急)\n\n${lines.join('\n')}\n\n💡 建议操作：\n1. 点击告警旁的【派工】按钮直接生成工单\n2. 紧急设备可一键停机并通知责任人`,
+        citations: [{ id: 'c1', title: '告警系统', text: '实时采集' }],
+      };
+    }
+    // 3. 工单相关
+    if (q.includes('工单') || q.includes('任务') || q.includes('待办')) {
+      return {
+        content: `📋 **当前工单状态**\n\n- 待处理：${workOrders.filter(w => w.status === 'pending').length} 条\n- 进行中：${workOrders.filter(w => w.status === 'in_progress').length} 条\n- 已完成：${workOrders.filter(w => w.status === 'completed').length} 条\n\n**待派工单明细**：\n${workOrders.filter(w => w.status === 'pending').slice(0, 3).map((w, i) => `${i + 1}. ${w.id} - ${w.device} (${w.priority === 'high' ? '高' : w.priority === 'medium' ? '中' : '低'}优)`).join('\n') || '无'}`,
+        citations: [],
+      };
+    }
+    // 4. 备件相关
+    if (q.includes('备件') || q.includes('库存') || q.includes('采购')) {
+      const lowStockParts = parts.filter(p => p.stock < 5).slice(0, 3);
+      return {
+        content: `📦 **备件库存概览**\n\n- 总计备件：${parts.length} 项\n- 低库存 (<5)：${contextSummary.lowStock} 项\n\n**低库存提醒**：\n${lowStockParts.length > 0 ? lowStockParts.map((p, i) => `${i + 1}. **${p.partName}** - 关联 ${p.device} (库存 ${p.stock})`).join('\n') : '暂无'}\n\n💡 点击【备件需求预测】可导出 CSV 或一键发送询价邮件给供应商。`,
+        citations: [],
+      };
+    }
+    // 5. 设备具体查询 (CNC-001, 机器人A 等)
+    const deviceMatch = devices.find(d => q.includes(d.id.toLowerCase()) || q.includes(d.name));
+    if (deviceMatch) {
+      const rt = deviceMatch.realtime;
+      const status = deviceMatch.status === 'running' ? '✅ 运行中' : deviceMatch.status === 'warning' ? '⚠️ 警告' : deviceMatch.status === 'stopped' ? '🛑 停机' : '🔧 维修中';
+      return {
+        content: `🔍 **${deviceMatch.id} ${deviceMatch.name}** 详情\n\n- 状态：${status}\n- 健康分：**${deviceMatch.healthScore}** ${deviceMatch.healthScore >= 80 ? '🟢' : deviceMatch.healthScore >= 60 ? '🟡' : '🔴'}\n- 产线：${deviceMatch.line}\n- 最近保养：${deviceMatch.lastMaintenance}\n${rt ? `- 振动：${rt.vibration} mm/s\n- 温度：${rt.temperature} °C\n- 负载：${rt.load} %\n- 电流：${rt.current} A` : ''}\n\n${deviceMatch.prediction ? `💡 AI 预测：${deviceMatch.prediction}` : ''}\n\n点击设备卡片可进入详情页生成 AI 诊断报告。`,
+        citations: [],
+      };
+    }
+    // 6. 默认 - 综合摘要
+    return {
+      content: `🤖 **车间实时摘要**\n\n📈 整体：${contextSummary.total} 台设备，平均健康 ${contextSummary.avgHealth} 分\n🚨 告警：${contextSummary.criticalAlerts} 条紧急 / ${alerts.length} 条总\n📋 工单：${contextSummary.openWOs} 条未完成\n📦 备件：${contextSummary.lowStock} 项低库存\n\n💬 你可以问我：\n- "现在哪些设备最危险？"\n- "显示今天的告警"\n- "备件库存情况"\n- "CNC-001 怎么样"\n- "当前工单"`,
+      citations: [],
+    };
+  };
+
   const handleFeedback = (msgId: string, type: 'positive' | 'negative') => {
-    setMessages(prev => prev.map(m => 
+    setMessages(prev => prev.map(m =>
       m.id === msgId ? { ...m, feedback: type } : m
     ));
     if (type === 'negative') {
       setShowFeedbackInput(msgId);
     } else {
+      storeRef.current?.setChatFeedback(msgId, type);
       setIsSuccessFeedback(msgId);
       setTimeout(() => setIsSuccessFeedback(null), 3000);
     }
   };
 
   const submitFeedback = (msgId: string) => {
-    // Simulate API call to save feedback to feedback_log
-    console.log(`Feedback for ${msgId}: ${feedbackText}`);
+    storeRef.current?.setChatFeedback(msgId, 'negative', feedbackText);
     setShowFeedbackInput(null);
     setFeedbackText('');
     setIsSuccessFeedback(msgId);
@@ -103,7 +189,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
     // Simulate thinking steps
     const steps = [
       "正在理解问题...",
-      "正在检索《伺服驱动器维护手册》...",
+      "正在检索设备实时数据...",
       "正在匹配历史维修案例库...",
       "正在生成诊断建议..."
     ];
@@ -116,30 +202,28 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
       } else {
         clearInterval(thinkingInterval);
       }
-    }, 600);
+    }, 500);
 
     // Simulate AI processing and RAG retrieval
     setTimeout(() => {
       clearInterval(thinkingInterval);
       setIsThinking(false);
       const aiMsgId = (Date.now() + 1).toString();
-      
+      const reply = generateSmartReply(inputValue);
+
       const aiMsg: Message = {
         id: aiMsgId,
         role: 'assistant',
         content: '', // Start empty for streaming effect
         timestamp: new Date(),
         isStreaming: true,
-        citations: [
-          { id: 'c1', title: 'Servo Drive Maintenance Manual', page: 'P45', text: 'Check UVW terminal connections.' },
-          { id: 'c2', title: 'Historical Repair Log #1024', text: 'Motor shaft mechanical seizure.' }
-        ]
+        citations: reply.citations,
       };
-      
+
       setMessages(prev => [...prev, aiMsg]);
 
       // Simulate streaming
-      const fullResponse = "Based on the alarm code 501, this usually indicates a servo overload or loose motor connection.\n\nRecommended steps:\n1. Power off and check if the UVW terminals are loose.\n2. Manually rotate the motor shaft to check for mechanical seizure.\n3. Measure phase-to-phase resistance with a multimeter.";
+      const fullResponse = reply.content;
       let i = 0;
       const streamInterval = setInterval(() => {
         setMessages(prev => prev.map(m => {
@@ -148,7 +232,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
           }
           return m;
         }));
-        i++;
+        i += 2;
         if (i >= fullResponse.length) {
           clearInterval(streamInterval);
           setMessages(prev => prev.map(m => {
@@ -156,8 +240,8 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
             return m;
           }));
         }
-      }, 30); // 30ms per char
-    }, 2000); // 2s thinking time
+      }, 16); // ~60fps streaming
+    }, 1500); // 1.5s thinking time
   };
 
   return (
@@ -371,6 +455,24 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
 
             {/* Input Area */}
             <div className="p-4 bg-surface border-t border-border">
+              {/* 快捷问题 chips */}
+              <div className="flex flex-wrap gap-2 mb-3">
+                {[
+                  { icon: '📊', label: '整体健康度', query: '车间整体健康度怎么样' },
+                  { icon: '🚨', label: '当前告警', query: '显示当前告警' },
+                  { icon: '📋', label: '待办工单', query: '当前有哪些待办工单' },
+                  { icon: '📦', label: '低库存备件', query: '备件库存情况' },
+                ].map(chip => (
+                  <button
+                    key={chip.label}
+                    onClick={() => { setInputValue(chip.query); setTimeout(() => handleSend(), 100); }}
+                    disabled={isThinking}
+                    className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-700 transition-colors disabled:opacity-50"
+                  >
+                    <span className="mr-1">{chip.icon}</span>{chip.label}
+                  </button>
+                ))}
+              </div>
               <div className="relative">
                 <Input.TextArea
                   value={inputValue}

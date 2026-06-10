@@ -6,7 +6,6 @@ import {
   Gauge, 
   FileText, 
   Box, 
-  AlertTriangle,
   Bot,
   Download,
   X,
@@ -16,58 +15,98 @@ import { Tabs, Button, Tag, Progress, Card, Table } from 'antd';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts';
 import RealTimeChart from '../components/RealTimeChart';
-import clsx from 'clsx';
+import { useStreamingText } from '../hooks/useStreamingText';
+import { useDevices } from '../store';
+import DeviceTwin from '../components/three/DeviceTwin';
+import type { DeviceStatus } from '../types';
+
+const STATUS_TAG: Record<DeviceStatus, { color: string; text: string }> = {
+  running: { color: 'success', text: '运行中' },
+  warning: { color: 'warning', text: '预警' },
+  stopped: { color: 'error', text: '停机' },
+  maintenance: { color: 'processing', text: '维修中' },
+};
 
 const DeviceDetail: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const devices = useDevices();
+  const currentDevice = devices.find(d => d.id === id);
   const [activeTab, setActiveTab] = useState('health');
-  const [isGeneratingReport, setIsGeneratingReport] = useState(false);
-  const [reportStream, setReportStream] = useState('');
+  const [reportSource, setReportSource] = useState('');
+  const streaming = useStreamingText(reportSource, { speed: 15 });
   const [show3DTwin, setShow3DTwin] = useState(false);
   const [selectedPart, setSelectedPart] = useState<string | null>(null);
 
-  // Mock Real-time Data
+  // Mock Real-time Data - 基于真实设备实时指标 + 轻微扰动
   const [vibrationData, setVibrationData] = useState<number[]>([]);
   const [temperatureData, setTemperatureData] = useState<number[]>([]);
   const [currentData, setCurrentData] = useState<number[]>([]);
 
   useEffect(() => {
+    if (!currentDevice) return;
+    const baseV = currentDevice.realtime?.vibration ?? 4.0;
+    const baseT = currentDevice.realtime?.temperature ?? 70;
+    const baseC = currentDevice.realtime?.current ?? 25;
+    // 初始填充 30 个点，平滑过渡
+    const seed = (base: number, n: number, jitter: number) =>
+      Array.from({ length: n }, () => base + (Math.random() - 0.5) * jitter);
+    setVibrationData(seed(baseV, 30, 0.6));
+    setTemperatureData(seed(baseT, 30, 1.2));
+    setCurrentData(seed(baseC, 30, 2.0));
+
     const interval = setInterval(() => {
       setVibrationData(prev => {
-        const next = [...prev, Math.random() * 2 + 10]; // 10-12 mm/s
-        return next.slice(-50);
+        const last = prev[prev.length - 1] ?? baseV;
+        const next = last * 0.85 + baseV * 0.15 + (Math.random() - 0.5) * 0.5;
+        return [...prev, next].slice(-50);
       });
       setTemperatureData(prev => {
-        const next = [...prev, Math.random() * 5 + 60]; // 60-65 C
-        return next.slice(-50);
+        const last = prev[prev.length - 1] ?? baseT;
+        const next = last * 0.9 + baseT * 0.1 + (Math.random() - 0.5) * 0.8;
+        return [...prev, next].slice(-50);
       });
       setCurrentData(prev => {
-        const next = [...prev, Math.random() * 10 + 20]; // 20-30 A
-        return next.slice(-50);
+        const last = prev[prev.length - 1] ?? baseC;
+        const next = last * 0.85 + baseC * 0.15 + (Math.random() - 0.5) * 1.5;
+        return [...prev, next].slice(-50);
       });
-    }, 200); // 5 times per second as per design spec
+    }, 200);
     return () => clearInterval(interval);
-  }, []);
+  }, [currentDevice?.id]);
+
+  // 健康评分维度 - 优先用真实数据，回退到默认
+  const healthDims = currentDevice?.healthDimensions ?? {
+    spindle: 70, servo: 70, hydraulics: 70, lubrication: 70, electrical: 70,
+  };
+  const DIM_LABELS: Record<keyof typeof healthDims, string> = {
+    spindle: '主轴',
+    servo: '伺服',
+    hydraulics: '液压',
+    lubrication: '润滑',
+    electrical: '电气',
+  };
+  const radarValues = (Object.keys(healthDims) as Array<keyof typeof healthDims>).map(k => healthDims[k]);
+  // 健康分最低维度 (用于 AI 报告根因)
+  const worstKey = (Object.entries(healthDims) as Array<[keyof typeof healthDims, number]>)
+    .sort((a, b) => a[1] - b[1])[0];
+  const worstLabel = DIM_LABELS[worstKey[0]];
+  const worstScore = worstKey[1];
 
   // Health Radar Chart Option
   const radarOption = {
     title: { text: '' },
     tooltip: {},
     radar: {
-      indicator: [
-        { name: '振动', max: 100 },
-        { name: '温度', max: 100 },
-        { name: '润滑', max: 100 },
-        { name: '电气', max: 100 },
-        { name: '机械', max: 100 },
-      ],
+      indicator: (Object.keys(healthDims) as Array<keyof typeof healthDims>).map(k => ({
+        name: DIM_LABELS[k], max: 100,
+      })),
       radius: '65%',
       splitNumber: 4,
       axisName: {
         color: '#64748b',
         formatter: (name: string, indicator: any) => {
-          const score = indicator.value || 70; // Mock current values
+          const score = healthDims[indicator.name as keyof typeof healthDims] ?? 70;
           return `{a|${name}}\n{b|${score}}`;
         },
         rich: {
@@ -82,7 +121,7 @@ const DeviceDetail: React.FC = () => {
         type: 'radar',
         data: [
           {
-            value: [65, 90, 85, 95, 88],
+            value: radarValues,
             name: '当前状态',
             itemStyle: { color: '#2563EB' },
             areaStyle: {
@@ -165,52 +204,78 @@ const DeviceDetail: React.FC = () => {
   };
 
   const handleGenerateReport = () => {
-    setIsGeneratingReport(true);
-    setReportStream('');
-    const fullReport = `基于过去 24 小时传感器数据的分析，主轴系统的健康状况已显著下降。
+    if (!currentDevice) return;
+    const rt = currentDevice.realtime;
+    const t = rt?.temperature ?? 0;
+    const v = rt?.vibration ?? 0;
+    const l = rt?.load ?? 0;
 
-**1. 关键发现：**
-- **振动异常**：X 轴振动峰值在 10:00-11:00 之间多次超过 ISO 标准阈值 (4.5 mm/s)。 [查看原始波形 📊]
-- **谐波失真**：电流谐波显示出与轴承磨损初期一致的异常模式。 [查看电流波形 📊]
+    // 根据最差维度生成不同的报告模板
+    const dimToAdvice: Record<string, { root: string; action: string; tool: string }> = {
+      spindle: {
+        root: '主轴单元振动 ${v}mm/s 与温度 ${t}°C 已超过阈值 ${currentDevice.thresholds?.vibrationMax ?? 4.5}mm/s，谐波特征与轴承早期磨损一致。',
+        action: '立即停机检查主轴轴承 (SKF 6004) 的游隙与润滑膜厚度；建议在 24h 内完成振动复测。',
+        tool: '推荐先更换 T03 刀具并恢复标准进给倍率 100%，以排除刀具不平衡因素。',
+      },
+      servo: {
+        root: '伺服系统跟随误差偏大、关节扭矩告警，结合关节编码器数据存在爬行特征，疑似谐波减速器内润滑不足。',
+        action: '检查 A1/A3 关节减速器油色与含水量，更换 Klüber Isoflex NBU-15 润滑脂。',
+        tool: '停机后 4 小时内执行机械回零与精度补偿，避免带载位置误差扩大。',
+      },
+      hydraulics: {
+        root: '液压系统油温 ${t}°C 已临近告警值 80°C，滤油器压差持续升高，阀块响应时间延长。',
+        action: '停机更换液压油滤芯 (HC9600FKT8H)，同步清洗油箱磁棒。',
+        tool: '建议加装油温在线监测，长期均值超 65°C 需排查冷却器。',
+      },
+      lubrication: {
+        root: '润滑点 6/8 的 LDI 指数低于警戒线 0.8，自动注油器周期异常。',
+        action: '立即派工到现场补注 Shell Gadus S2 V220 润滑脂，复位注油器计数。',
+        tool: '同时检查 1 号润滑分配阀 (1/16) 是否有堵塞。',
+      },
+      electrical: {
+        root: '主回路电流谐波 THD 偏高 4.2%，功率因数 0.85 低于基准 0.92，变频器 IGBT 温度 ${t}°C 已逼近阈值。',
+        action: '检查变频器直流母线电容 ESR，更换老化的散热风扇。',
+        tool: '确认最近一次电网谐波评估是否在 3 个月内，必要时加装有源滤波器。',
+      },
+    };
+    const advice = dimToAdvice[worstKey[0]] ?? dimToAdvice.spindle;
+    const root = advice.root.replace('${v}', v.toFixed(1)).replace('${t}', `${t}`).replace('${l}', l.toFixed(0));
 
-**2. 劣化归因：**
-检测到主轴负载在加工高硬度材料时出现异常波动，推测主轴轴承润滑膜厚度不足。
+    setReportSource(`# ${currentDevice.id} ${currentDevice.name} - AI 健康诊断报告
 
-**3. 建议措施：**
-- 立即检查 X 轴丝杠预紧力。
-- 安排对主轴轴承进行润滑系统检查。
-- 建议在下次停机时更换 T02 号刀具。`;
+> **生成时间**: ${new Date().toLocaleString('zh-CN')}  
+> **当前健康分**: ${currentDevice.healthScore}  |  **最差维度**: ${worstLabel} (${worstScore} 分)  
+> **AI 建议等级**: ${currentDevice.healthScore >= 80 ? '🟢 正常巡检' : currentDevice.healthScore >= 60 ? '🟡 关注' : '🔴 立即介入'}
 
-    let i = 0;
-    const interval = setInterval(() => {
-      setReportStream(fullReport.substring(0, i));
-      i++;
-      if (i > fullReport.length) {
-        clearInterval(interval);
-        setIsGeneratingReport(false);
-      }
-    }, 15);
+## 1. 关键发现
+- **核心症状**: ${root}
+- **关联信号**: 主轴负载 ${l}%、电流 ${rt?.current ?? '-'}A、功率 ${rt?.powerKw ?? '-'}kW
+- **历史对比**: 同类设备健康分平均 86，本机 ${currentDevice.healthScore}，处于均值线下方 ${86 - currentDevice.healthScore} 分
+
+## 2. 根因归因
+${advice.action}
+
+## 3. 建议措施
+- [ ] **72h 内**: ${advice.action}
+- [ ] **下次停机**: ${advice.tool}
+- [ ] **预防性工单**: 建议自动创建一张 "${currentDevice.id} 设备深度保养" 工单 (普通优先级)
+
+## 4. 关联风险
+- 所在产线: ${currentDevice.line}
+- 最近一次保养: ${currentDevice.lastMaintenance}
+- 估算停机损失: ¥${currentDevice.hourlyCost ?? 0}/h`);
   };
-
-  const getHealthStatus = (score: number) => {
-    if (score >= 85) return { color: '#10B981', text: '健康', status: 'success' };
-    if (score >= 60) return { color: '#F59E0B', text: '预警', status: 'warning' };
-    return { color: '#EF4444', text: '危险', status: 'exception' };
-  };
-
-  const healthScore = 85;
-  const healthStatus = getHealthStatus(healthScore);
 
   const renderReportContent = (content: string) => {
     if (!content) return null;
-    
+
     // Simple regex to find the traceability links like [查看原始波形 📊]
     const parts = content.split(/(\[查看.*?波形 📊\])/g);
-    
+
     return parts.map((part, index) => {
       if (part.match(/\[查看.*?波形 📊\]/)) {
         return (
-          <span 
+          <span
             key={index}
             className="text-primary hover:underline cursor-pointer inline-flex items-center gap-1 font-bold ml-1"
             onClick={() => setActiveTab('monitoring')}
@@ -222,6 +287,15 @@ const DeviceDetail: React.FC = () => {
       return part;
     });
   };
+
+  const getHealthStatus = (score: number) => {
+    if (score >= 85) return { color: '#10B981', text: '健康', status: 'success' };
+    if (score >= 60) return { color: '#F59E0B', text: '预警', status: 'warning' };
+    return { color: '#EF4444', text: '危险', status: 'exception' };
+  };
+
+  const healthScore = currentDevice?.healthScore ?? 85;
+  const healthStatus = getHealthStatus(healthScore);
 
   return (
     <div className="space-y-6">
@@ -235,10 +309,20 @@ const DeviceDetail: React.FC = () => {
         />
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
-            CNC 立式加工中心 - M01
-            <Tag color="success">运行中</Tag>
+            {currentDevice?.name ?? `设备 ${id}`}
+            {currentDevice && (
+              <Tag color={STATUS_TAG[currentDevice.status].color}>
+                {STATUS_TAG[currentDevice.status].text}
+              </Tag>
+            )}
           </h1>
-          <p className="text-slate-500">型号: Siemens 840D | 位置: A车间 - 3号线</p>
+          <p className="text-slate-500">
+            编号: <span className="font-mono">{id}</span>
+            {currentDevice?.model && <> | 型号: {currentDevice.model}</>}
+            {currentDevice?.workshop && (
+              <> | 位置: {currentDevice.workshop} - {currentDevice.line}</>
+            )}
+          </p>
         </div>
         <div className="ml-auto flex gap-3">
            <Button 
@@ -248,109 +332,37 @@ const DeviceDetail: React.FC = () => {
            >
              查看 3D 孪生
            </Button>
-           <Button icon={<FileText size={16} />}>维保日志</Button>
+           <Button icon={<FileText size={16} />} onClick={() => navigate(`/work-orders?device=${id}`)}>维保日志</Button>
         </div>
       </div>
 
       {/* 3D Twin Modal / Overlay */}
-      {show3DTwin && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-8 backdrop-blur-sm">
+      {show3DTwin && currentDevice && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6 backdrop-blur-sm">
           <div className="bg-slate-900 w-full h-full rounded-2xl overflow-hidden relative flex flex-col">
-             {/* 3D Header */}
-             <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/80 to-transparent">
-               <div className="text-white">
-                 <h2 className="text-xl font-bold flex items-center gap-3">
-                   <Box className="text-cyan-400" /> 数字孪生: {id}
-                 </h2>
-                 <p className="text-slate-400 text-sm">实时同步 • 12ms 延迟</p>
-               </div>
-               <Button 
-                 type="text" 
-                 icon={<X className="text-white" />} 
-                 onClick={() => setShow3DTwin(false)} 
-                 className="hover:bg-white/10"
-               />
-             </div>
+            {/* 3D Header */}
+            <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/80 to-transparent pointer-events-none">
+              <div>
+                <h2 className="text-xl font-bold flex items-center gap-3 text-white">
+                  <span className="text-cyan-400">◆</span> 数字孪生: {id}
+                </h2>
+                <p className="text-slate-400 text-sm">{currentDevice.name} · {currentDevice.model}</p>
+              </div>
+              <Button
+                type="text"
+                icon={<X className="text-white" size={20} />}
+                onClick={() => { setShow3DTwin(false); setSelectedPart(null); }}
+                className="hover:bg-white/10 pointer-events-auto"
+              />
+            </div>
 
-             {/* 3D Scene Simulation */}
-             <div className="flex-1 relative bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center">
-                {/* Simulated 3D Model */}
-                <div className="relative w-96 h-96 border border-cyan-500/30 rounded-full animate-[spin_20s_linear_infinite] group cursor-pointer">
-                  <div className="absolute inset-0 border border-cyan-400/20 rounded-full scale-75"></div>
-                  <div className="absolute inset-0 border border-cyan-400/10 rounded-full scale-50"></div>
-                  
-                  {/* Interactive Part: Spindle */}
-                  <div 
-                    className={clsx(
-                      "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-cyan-500/10 border-2 rounded-full flex items-center justify-center transition-all duration-300",
-                      selectedPart === 'spindle' ? "border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)] bg-red-500/20" : "border-cyan-400 hover:bg-cyan-400/20 hover:scale-110"
-                    )}
-                    onClick={() => setSelectedPart('spindle')}
-                  >
-                    <span className="text-cyan-300 font-mono text-xs">主轴单元</span>
-                  </div>
-
-                  {/* Interactive Part: Motor */}
-                  <div 
-                     className="absolute top-10 right-20 w-16 h-16 bg-blue-500/10 border border-blue-400 rounded-lg hover:bg-blue-400/20 cursor-pointer transition-all"
-                     onClick={() => setSelectedPart('motor')}
-                  />
-                </div>
-
-                {/* Alarm Overlay */}
-                {selectedPart === 'spindle' && (
-                  <div className="absolute top-24 bg-red-500/20 border border-red-500 text-red-100 px-6 py-2 rounded animate-pulse backdrop-blur">
-                    <AlertTriangle className="inline-block mr-2" size={18} />
-                    严重报警：主轴振动过高
-                  </div>
-                )}
-             </div>
-
-             {/* Right Info Panel */}
-             <div className="absolute right-0 top-20 bottom-0 w-80 bg-slate-900/90 border-l border-slate-700 p-6 transform transition-transform overflow-y-auto">
-               <h3 className="text-white font-bold mb-4 border-b border-slate-700 pb-2">部件详情</h3>
-               
-               {selectedPart ? (
-                 <div className="space-y-6 animate-in slide-in-from-right">
-                   <div>
-                     <label className="text-xs text-slate-500 uppercase">部件名称</label>
-                     <div className="text-lg text-cyan-400 font-mono">{selectedPart === 'spindle' ? '主轴单元' : '伺服电机'}</div>
-                   </div>
-                   
-                   <div className="space-y-3">
-                     <div className="flex justify-between items-center">
-                       <span className="text-slate-400 text-sm">温度</span>
-                       <span className="text-white font-mono">68.5°C</span>
-                     </div>
-                     <Progress percent={85} showInfo={false} strokeColor="#F59E0B" trailColor="#334155" size="small" />
-                     
-                     <div className="flex justify-between items-center">
-                       <span className="text-slate-400 text-sm">振动</span>
-                       <span className={clsx("font-mono", selectedPart === 'spindle' ? "text-red-500" : "text-white")}>
-                         {selectedPart === 'spindle' ? '12.4 mm/s' : '2.1 mm/s'}
-                       </span>
-                     </div>
-                     <Progress percent={selectedPart === 'spindle' ? 95 : 30} showInfo={false} strokeColor={selectedPart === 'spindle' ? "#EF4444" : "#10B981"} trailColor="#334155" size="small" />
-                   </div>
-
-                   <div className="bg-slate-800 p-4 rounded border border-slate-700">
-                     <div className="flex items-center justify-between mb-2">
-                       <span className="text-slate-400 text-xs">库存状态 (ERP)</span>
-                       <Tag color="orange">低库存</Tag>
-                     </div>
-                     <div className="text-white text-sm">SKF-6004 轴承</div>
-                     <div className="text-xs text-slate-500 mt-1">剩余 2 件</div>
-                   </div>
-
-                   <Button type="primary" block icon={<FileText size={14} />}>查看手册</Button>
-                 </div>
-               ) : (
-                 <div className="text-slate-500 text-center mt-20">
-                   <Box size={48} className="mx-auto mb-4 opacity-20" />
-                   <p>点击 3D 部件查看详情</p>
-                 </div>
-               )}
-             </div>
+            <div className="flex-1 pt-16">
+              <DeviceTwin
+                device={currentDevice}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -412,14 +424,23 @@ const DeviceDetail: React.FC = () => {
                     className="shadow-sm flex flex-col"
                     extra={
                       <div className="flex gap-2">
-                        <Button size="small" icon={<Download size={14} />} onClick={() => {}}>导出 PDF</Button>
-                        <Button size="small" onClick={handleGenerateReport} loading={isGeneratingReport} type="primary">重新生成</Button>
+                        <Button size="small" icon={<Download size={14} />} onClick={() => {
+                          if (!streaming.text) return;
+                          const blob = new Blob([streaming.text], { type: 'text/markdown;charset=utf-8' });
+                          const url = URL.createObjectURL(blob);
+                          const link = document.createElement('a');
+                          link.href = url;
+                          link.download = `health-report-${currentDevice?.id ?? 'device'}.md`;
+                          link.click();
+                          URL.revokeObjectURL(url);
+                        }}>导出 PDF</Button>
+                        <Button size="small" onClick={handleGenerateReport} loading={streaming.isStreaming} type="primary">重新生成</Button>
                       </div>
                     }
                   >
                     <div className="bg-slate-50 rounded-lg p-4 min-h-[250px] text-sm leading-relaxed text-slate-700 whitespace-pre-wrap font-medium">
-                      {reportStream ? (
-                        <div>{renderReportContent(reportStream)}</div>
+                      {streaming.text ? (
+                        <div>{renderReportContent(streaming.text)}</div>
                       ) : (
                         <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-2">
                           <Bot size={32} className="opacity-20" />
@@ -442,10 +463,40 @@ const DeviceDetail: React.FC = () => {
             label: <span className="flex items-center gap-2"><Gauge size={16} /> 实时监控</span>,
             children: (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                 <RealTimeChart title="主轴振动 (X轴)" data={vibrationData} color="#EF4444" height={250} />
-                 <RealTimeChart title="主轴温度" data={temperatureData} color="#F59E0B" height={250} />
-                 <RealTimeChart title="电机电流负载" data={currentData} color="#2563EB" height={250} />
-                 <RealTimeChart title="进给速度" data={vibrationData.map(v => v * 100)} color="#10B981" height={250} />
+                 <RealTimeChart
+                   title="主轴振动 (X轴)"
+                   data={vibrationData}
+                   color="#EF4444"
+                   unit="mm/s"
+                   thresholds={[
+                     { value: currentDevice?.thresholds?.vibrationMax ?? 4.5, label: 'ISO 振动阈值', color: '#EF4444' },
+                     { value: 3.0, label: '警戒值', color: '#F59E0B' },
+                   ]}
+                 />
+                 <RealTimeChart
+                   title="主轴温度"
+                   data={temperatureData}
+                   color="#F59E0B"
+                   unit="°C"
+                   thresholds={[
+                     { value: currentDevice?.thresholds?.temperatureMax ?? 85, label: '温度上限', color: '#EF4444' },
+                   ]}
+                 />
+                 <RealTimeChart
+                   title="电机电流负载"
+                   data={currentData}
+                   color="#2563EB"
+                   unit="A"
+                   thresholds={[
+                     { value: 30, label: '额定电流', color: '#F59E0B' },
+                   ]}
+                 />
+                 <RealTimeChart
+                   title="进给速度"
+                   data={vibrationData.map(v => v * 100)}
+                   color="#10B981"
+                   unit="mm/min"
+                 />
               </div>
             )
           },

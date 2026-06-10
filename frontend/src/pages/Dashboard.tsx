@@ -1,38 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { Activity, AlertTriangle, CheckCircle, Clock, Zap, Box } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Activity, AlertTriangle, CheckCircle, Clock, Zap, Flame, Timer, Wrench, ArrowRight } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import RealTimeChart from '../components/RealTimeChart';
+import WorkshopScene from '../components/three/WorkshopScene';
 import { Tag, Table, Button } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { motion } from 'framer-motion';
-
-interface Alert {
-  key: string;
-  time: string;
-  device: string;
-  message: string;
-  level: 'critical' | 'warning' | 'info';
-}
-
 import { useNavigate } from 'react-router-dom';
+import { useAlerts, useDevices, useWorkOrders, useAuth } from '../store';
+import type { AlertItem } from '../types';
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const auth = useAuth();
+  const alerts = useAlerts();
+  const devices = useDevices();
+  const workOrders = useWorkOrders();
   const [chartData, setChartData] = useState<number[]>([]);
+  const [ignoredAlerts, setIgnoredAlerts] = useState<Set<string>>(new Set());
 
-  // Simulate real-time data update
+  // 基于真实设备 + 实时指标生成逼真的负载曲线
   useEffect(() => {
+    const cnc = devices.find(d => d.id === 'CNC-001');
+    if (!cnc) return;
+    const baseLoad = cnc.realtime?.load ?? 70;
+    // 每 200ms 模拟一次采样，加入轻噪
     const interval = setInterval(() => {
       setChartData(prev => {
-        const newData = [...prev, Math.random() * 20 + 40]; // Fluctuating around 50
+        const noise = (Math.random() - 0.5) * 6;
+        const trend = Math.sin(Date.now() / 8000) * 4;
+        const drift = (Date.now() / 60000) % 2 === 0 ? 0.2 : -0.15;
+        const newData = [...prev, baseLoad + noise + trend + drift];
         if (newData.length > 50) newData.shift();
         return newData;
       });
-    }, 200); // 5 times per second as per design spec
+    }, 200);
     return () => clearInterval(interval);
-  }, []);
+  }, [devices]);
 
-  const alertColumns: ColumnsType<Alert> = [
+  const alertColumns: ColumnsType<AlertItem> = [
     {
       title: '时间',
       dataIndex: 'time',
@@ -68,58 +73,208 @@ const Dashboard: React.FC = () => {
         return <Tag color={colors[level]}>{levelLabels[level] || level.toUpperCase()}</Tag>;
       },
     },
+    {
+      title: '操作',
+      key: 'action',
+      render: (_, record) => {
+        if (ignoredAlerts.has(record.key)) {
+          return <span className="text-xs text-slate-400">已忽略</span>;
+        }
+        return (
+          <div className="flex gap-1">
+            <Button
+              size="small"
+              type="primary"
+              onClick={() => navigate(`/work-orders?device=${record.device}&alert=${record.key}&msg=${encodeURIComponent(record.message)}`)}
+            >
+              一键派工
+            </Button>
+            <Button
+              size="small"
+              type="text"
+              onClick={() => setIgnoredAlerts(prev => new Set(prev).add(record.key))}
+            >
+              忽略
+            </Button>
+          </div>
+        );
+      },
+    },
   ];
 
-  const alerts: Alert[] = [
-    { key: '1', time: '10:23:45', device: 'CNC-001', message: '主轴过热 > 85°C', level: 'critical' },
-    { key: '2', time: '10:21:12', device: 'Robot-Arm-03', message: '2号关节扭矩预警', level: 'warning' },
-    { key: '3', time: '10:15:00', device: 'Conveyor-02', message: '节拍时间增加', level: 'info' },
-  ];
+  // 派生 KPI
+  const onlineCount = devices.filter(d => d.status === 'running').length;
+  const warningCount = devices.filter(d => d.status === 'warning' || d.status === 'stopped').length;
+  const avgHealth = devices.length
+    ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / devices.length)
+    : 0;
+  const criticalAlerts = alerts.filter(a => a.level === 'critical').length;
+
+  // 现场视角"作战指标" - 来自真实数据聚合
+  const activeAlerts = useMemo(() => alerts.filter(a => a.level === 'critical' || a.level === 'warning'), [alerts]);
+  const stoppedDevices = useMemo(() => devices.filter(d => d.status === 'stopped'), [devices]);
+
+  /** 估算停机损失：所有停机设备的小时单价 × 估算停机小时数 */
+  const downtimeLoss = useMemo(() => {
+    return stoppedDevices.reduce((sum, d) => {
+      // 假设平均已停机 1.5 小时（演示值）
+      return sum + (d.hourlyCost ?? 300) * 1.5;
+    }, 0);
+  }, [stoppedDevices]);
+
+  /** 待派工单 SLA 风险：状态为 pending 且优先级 high */
+  const pendingUrgentOrders = useMemo(() => workOrders.filter(o => o.status === 'pending' && o.priority === 'high').length, [workOrders]);
+  const inProgressOrders = workOrders.filter(o => o.status === 'in_progress').length;
+  const totalPowerKw = useMemo(() => devices.reduce((s, d) => s + (d.realtime?.powerKw ?? 0), 0), [devices]);
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">生产概览</h1>
-          <p className="text-slate-500">车间状态实时监控</p>
+          <h1 className="text-2xl font-bold text-slate-800">
+            {auth?.role === 'admin' ? '生产作战总览' :
+             auth?.role === 'operator' ? '我的工作台' :
+             '运维监控中心'}
+          </h1>
+          <p className="text-slate-500">
+            {auth ? `欢迎，${auth.name}` : '车间状态实时监控'}
+            {auth?.role === 'admin' && ' · 全局视角'}
+            {auth?.role === 'operator' && ' · 现场视角'}
+            {auth?.role === 'engineer' && ' · 技术视角'}
+          </p>
         </div>
         <div className="flex gap-2">
-           <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
-             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-             系统正常
-           </span>
+          {auth?.role && (
+            <span className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 ${
+              auth.role === 'admin' ? 'bg-purple-100 text-purple-700' :
+              auth.role === 'operator' ? 'bg-amber-100 text-amber-700' :
+              'bg-blue-100 text-blue-700'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${
+                auth.role === 'admin' ? 'bg-purple-500' :
+                auth.role === 'operator' ? 'bg-amber-500' :
+                'bg-blue-500'
+              }`}></span>
+              {auth.role === 'admin' ? '管理员视图' : auth.role === 'operator' ? '操作员视图' : '工程师视图'}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ===== 角色化快捷操作 ===== */}
+      {auth?.role === 'operator' && (
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4">
+          <h3 className="text-sm font-bold text-amber-900 mb-3 flex items-center gap-2">
+            <Wrench size={16} />
+            现场操作快捷入口
+          </h3>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Button block size="large" onClick={() => navigate('/inspection')}>📋 我的点检任务</Button>
+            <Button block size="large" onClick={() => navigate('/asset-monitor')}>🔍 设备扫码巡检</Button>
+            <Button block size="large" onClick={() => navigate('/chat')}>🤖 语音报修 AI</Button>
+            <Button block size="large" onClick={() => navigate('/knowledge-base')}>📖 故障速查</Button>
+          </div>
+        </div>
+      )}
+
+      {/* ===== 现场作战条：四块红黄绿一目了然 ===== */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          onClick={() => {
+            const el = document.getElementById('alert-table');
+            el?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          className="text-left bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 text-red-700">
+              <Flame size={18} className={criticalAlerts > 0 ? 'animate-pulse' : ''} />
+              <span className="text-sm font-bold">紧急告警</span>
+            </div>
+            <ArrowRight size={14} className="text-red-400" />
+          </div>
+          <div className="text-3xl font-black text-red-700">
+            {criticalAlerts}<span className="text-base text-red-500 font-medium ml-1">条紧急</span>
+          </div>
+          <div className="text-xs text-red-600 mt-1">活跃告警 {activeAlerts.length} 条 · 待处理</div>
+        </button>
+
+        <div className="text-left bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 text-amber-700">
+              <Timer size={18} />
+              <span className="text-sm font-bold">停机损失 (今日)</span>
+            </div>
+          </div>
+          <div className="text-3xl font-black text-amber-700">
+            ¥{Math.round(downtimeLoss).toLocaleString()}
+          </div>
+          <div className="text-xs text-amber-600 mt-1">{stoppedDevices.length} 台设备停机中</div>
+        </div>
+
+        <div className="text-left bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 text-blue-700">
+              <Wrench size={18} />
+              <span className="text-sm font-bold">待派工单</span>
+            </div>
+            <button
+              onClick={() => navigate('/work-orders')}
+              className="text-xs text-blue-600 hover:underline"
+            >
+              查看 →
+            </button>
+          </div>
+          <div className="text-3xl font-black text-blue-700">
+            {pendingUrgentOrders}<span className="text-base text-blue-500 font-medium ml-1">紧急</span>
+            <span className="text-base text-slate-500 font-normal ml-2">/ {workOrders.filter(o => o.status === 'pending').length} 待处理</span>
+          </div>
+          <div className="text-xs text-blue-600 mt-1">进行中 {inProgressOrders} 单</div>
+        </div>
+
+        <div className="text-left bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2 text-emerald-700">
+              <Zap size={18} />
+              <span className="text-sm font-bold">实时能效</span>
+            </div>
+          </div>
+          <div className="text-3xl font-black text-emerald-700">
+            {totalPowerKw.toFixed(1)}<span className="text-base text-emerald-500 font-medium ml-1">kW</span>
+          </div>
+          <div className="text-xs text-emerald-600 mt-1">{devices.length} 台设备在线</div>
         </div>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="OEE (综合设备效率)" 
-          value="85.4%" 
-          trend={2.5} 
-          icon={<Activity size={24} />} 
+        <StatCard
+          title="OEE (综合设备效率)"
+          value={`${avgHealth}%`}
+          trend={2.5}
+          icon={<Activity size={24} />}
           color="primary"
         />
-        <StatCard 
-          title="可用性" 
-          value="92.1%" 
-          trend={1.2} 
-          icon={<Clock size={24} />} 
+        <StatCard
+          title="可用设备"
+          value={`${onlineCount} / ${devices.length}`}
+          trend={1.2}
+          icon={<CheckCircle size={24} />}
           color="success"
         />
-        <StatCard 
-          title="性能指数" 
-          value="88.7%" 
-          trend={-0.5} 
-          icon={<Activity size={24} />} 
+        <StatCard
+          title="异常告警"
+          value={String(warningCount)}
+          trend={-0.5}
+          icon={<AlertTriangle size={24} />}
           color="warning"
         />
-        <StatCard 
-          title="良品率" 
-          value="99.2%" 
-          trend={0.1} 
-          icon={<CheckCircle size={24} />} 
+        <StatCard
+          title="关键预警"
+          value={String(criticalAlerts)}
+          trend={0.1}
+          icon={<Clock size={24} />}
           color="secondary"
         />
       </div>
@@ -127,124 +282,57 @@ const Dashboard: React.FC = () => {
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* 3D Workshop Layout (2/3 width) */}
-        <div className="lg:col-span-2 bg-slate-900 rounded-lg overflow-hidden relative shadow-lg min-h-[400px] group border border-white/5">
-          <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80')] bg-cover bg-center opacity-20 group-hover:opacity-25 transition-opacity duration-700 scale-110 group-hover:scale-100"></div>
-          
-          {/* Virtual Grid Overlay */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(0,255,255,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(0,255,255,0.05)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
-
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="relative w-full h-full p-12">
-              {/* Workshop Title */}
-              <div className="absolute top-6 left-1/2 -translate-x-1/2 text-center">
-                <h3 className="text-cyan-400 font-mono text-xs tracking-[0.3em] uppercase mb-1">A-03 车间区域</h3>
-                <div className="h-px w-32 bg-gradient-to-r from-transparent via-cyan-500 to-transparent"></div>
-              </div>
-
-              {/* Interactive Device Nodes */}
-              {/* CNC-001 (Critical Alert) */}
-              <motion.div 
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="absolute top-1/4 left-1/4 cursor-pointer"
-                onClick={() => navigate('/devices/CNC-001')}
-              >
-                <div className="relative">
-                  <div className="absolute -inset-4 bg-red-500/20 rounded-full animate-ping"></div>
-                  <div className="w-4 h-4 bg-red-500 rounded-sm shadow-[0_0_15px_rgba(239,68,68,0.8)] border border-white/20"></div>
-                  <div className="absolute top-6 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-2 py-1 rounded border border-red-500/50 text-[10px] text-white whitespace-nowrap">
-                    CNC-001 <span className="text-red-400 font-bold ml-1">故障</span>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Robot-03 (Warning) */}
-              <motion.div 
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2 }}
-                className="absolute top-1/2 left-2/3 cursor-pointer"
-              >
-                <div className="relative">
-                  <div className="w-4 h-4 bg-amber-500 rounded-sm shadow-[0_0_15px_rgba(245,158,11,0.6)] border border-white/20"></div>
-                  <div className="absolute top-6 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-2 py-1 rounded border border-amber-500/50 text-[10px] text-white whitespace-nowrap">
-                    ROBOT-03 <span className="text-amber-400 font-bold ml-1">警告</span>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Normal Devices */}
-              {[
-                { t: '20%', l: '60%' }, { t: '70%', l: '20%' }, { t: '80%', l: '80%' }, { t: '40%', l: '40%' }
-              ].map((pos, idx) => (
-                <div key={idx} className="absolute w-3 h-3 bg-cyan-500/40 rounded-sm border border-cyan-500/30" style={{ top: pos.t, left: pos.l }}></div>
-              ))}
-            </div>
-          </div>
-
-          <div className="absolute top-6 right-6 flex flex-col gap-3 z-10">
-            <Button 
-              type="primary" 
-              icon={<Box size={16} />}
-              className="bg-primary/80 backdrop-blur border-none hover:bg-primary"
-              onClick={() => navigate('/devices/CNC-001')}
-            >
-              沉浸式数字孪生
-            </Button>
-            <div className="bg-black/40 backdrop-blur p-3 rounded-lg border border-white/10 text-white text-xs">
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span>车间 A-03 运行正常</span>
-              </div>
-              <div className="text-slate-400">当前活跃设备: 12 / 14</div>
-            </div>
-          </div>
-          
-          {/* Overlay Status */}
-          <div className="absolute top-4 left-4 flex gap-4 z-10">
-             <div className="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 text-white text-[10px] flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
-                在线设备: <span className="text-green-400 font-bold">124</span> / 128
-             </div>
-             <div className="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded border border-white/10 text-white text-[10px] flex items-center gap-2">
-                <Zap size={10} className="text-yellow-400" />
-                当前功耗: <span className="text-yellow-400 font-bold">450.2</span> kW
-             </div>
-          </div>
+        <div className="lg:col-span-2 rounded-lg overflow-hidden shadow-lg min-h-[400px] border border-white/5">
+          <WorkshopScene devices={devices} />
         </div>
 
         {/* Real-time Alerts (1/3 width) */}
-        <div className="bg-surface rounded-lg shadow-sm border border-border flex flex-col h-[400px]">
+        <div id="alert-table" className="bg-surface rounded-lg shadow-sm border border-border flex flex-col h-[400px]">
           <div className="p-4 border-b border-border flex justify-between items-center">
             <h3 className="font-semibold text-slate-800 flex items-center gap-2">
               <AlertTriangle size={18} className="text-warning" />
               实时活动警报
             </h3>
-            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">3 条新警报</span>
+            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
+              {alerts.filter(a => !ignoredAlerts.has(a.key)).length} 条警报
+            </span>
           </div>
           <div className="flex-1 overflow-auto">
-            <Table 
-              columns={alertColumns} 
-              dataSource={alerts} 
-              pagination={false} 
-              size="small" 
-              showHeader={false}
-            />
+            {alerts.length > 0 ? (
+              <Table
+                columns={alertColumns}
+                dataSource={alerts}
+                pagination={false}
+                size="small"
+                rowKey="key"
+              />
+            ) : (
+              <div className="p-8 text-center text-slate-400 text-sm">暂无警报，一切正常 ✅</div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Bottom Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RealTimeChart 
-          title="主轴负载监控 (CNC-001)" 
-          data={chartData} 
+        <RealTimeChart
+          title="主轴负载监控 (CNC-001)"
+          data={chartData}
           color="#2563EB"
+          thresholds={[
+            { value: 90, label: '高负载预警', color: '#EF4444' },
+            { value: 75, label: '正常上限', color: '#F59E0B' },
+          ]}
+          unit="%"
         />
-        <RealTimeChart 
-          title="B 线 - 实时功耗监控" 
-          data={chartData.map(v => v * 1.5)} 
+        <RealTimeChart
+          title="车间实时总功率"
+          data={chartData.map(v => v * 0.3 + 18)}
           color="#06B6D4"
+          unit="kW"
+          thresholds={[
+            { value: 45, label: '功率上限', color: '#EF4444' },
+          ]}
         />
       </div>
     </div>

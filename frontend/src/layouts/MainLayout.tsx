@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Settings, 
-  Menu, 
-  Bell, 
+import {
+  LayoutDashboard,
+  Settings,
+  Menu,
+  Bell,
   Search,
   User,
-  Activity,
   HeartPulse,
   Sparkles,
   ChevronDown,
@@ -15,21 +14,30 @@ import {
   LineChart,
   Timer,
   Factory,
-  ClipboardCheck,
   ShieldCheck,
-  PackageSearch, 
-  BrainCircuit, 
+  PackageSearch,
+  BrainCircuit,
   Library,
   Layers,
   LogOut,
+  Brain,
+  CalendarDays,
   HelpCircle,
-  Shield
+  Shield,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  Monitor,
+  BarChart3,
+  ListChecks,
+  Wrench
 } from 'lucide-react';
-import { Avatar, Badge, Input, Tooltip, Dropdown, message } from 'antd';
+import { Avatar, Badge, Button, Input, Tooltip, Dropdown, message } from 'antd';
 import type { MenuProps } from 'antd';
 import clsx from 'clsx';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatInterface from '../components/ChatInterface';
+import { useAuth, useStore } from '../store';
 
 interface MenuItem {
   key: string;
@@ -100,8 +108,46 @@ const MainLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>(['process', 'lcm', 'health', 'aiops']); // Default expand all
+  const [isKiosk, setIsKiosk] = useState(false); // 车间大屏模式
   const location = useLocation();
   const navigate = useNavigate();
+  const auth = useAuth();
+  const { logout } = useStore();
+
+  // 车间大屏：每 60 秒自动刷新页面
+  useEffect(() => {
+    if (!isKiosk) return;
+    const t = setInterval(() => {
+      message.info('🔄 车间大屏自动刷新中…', 1);
+      window.location.reload();
+    }, 60000);
+    return () => clearInterval(t);
+  }, [isKiosk]);
+
+  // 车间大屏：注入 body class，全局字体放大 1.2x
+  useEffect(() => {
+    if (isKiosk) {
+      document.body.classList.add('kiosk-mode');
+      document.documentElement.style.fontSize = '120%';
+    } else {
+      document.body.classList.remove('kiosk-mode');
+      document.documentElement.style.fontSize = '';
+    }
+  }, [isKiosk]);
+
+  const toggleKiosk = () => {
+    if (!isKiosk) {
+      // 进入大屏：请求浏览器全屏
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => { /* 忽略 */ });
+      }
+    } else {
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => { /* 忽略 */ });
+      }
+    }
+    setIsKiosk(!isKiosk);
+  };
 
   const userMenuItems: MenuProps['items'] = [
     {
@@ -136,7 +182,11 @@ const MainLayout: React.FC = () => {
       label: '退出登录',
       icon: <LogOut size={16} />,
       danger: true,
-      onClick: () => message.success('已安全退出登录')
+      onClick: () => {
+        logout();
+        message.success('已安全退出登录');
+        navigate('/login');
+      }
     }
   ];
 
@@ -156,8 +206,9 @@ const MainLayout: React.FC = () => {
       icon: Factory,
       children: [
         { key: 'hierarchy', label: '资产层级管理', path: '/hierarchy', icon: Layers },
-        { key: 'assets', label: '资产运行监控', path: '/asset-monitor', icon: Activity },
-        { key: 'workorders', label: '智能维保工单', path: '/work-orders', icon: ClipboardCheck },
+        { key: 'assets', label: '资产运行监控', path: '/asset-monitor', icon: Monitor },
+        { key: 'inspection', label: '操作员点检', path: '/inspection', icon: ListChecks },
+        { key: 'workorders', label: '智能维保工单', path: '/work-orders', icon: Wrench },
       ]
     },
     {
@@ -166,6 +217,7 @@ const MainLayout: React.FC = () => {
       icon: HeartPulse,
       children: [
         { key: 'health-overview', label: '健康状态总览', path: '/health-overview', icon: ShieldCheck },
+        { key: 'reliability', label: '可靠性看板 (MTBF/MTTR)', path: '/reliability', icon: BarChart3 },
       ]
     },
     {
@@ -173,6 +225,8 @@ const MainLayout: React.FC = () => {
       label: 'AI 预测性维护',
       icon: BrainCircuit,
       children: [
+        { key: 'ai-advisor', label: 'AI 智能维保建议', path: '/ai-advisor', icon: Brain },
+        { key: 'maintenance-schedule', label: '维护计划时间线', path: '/maintenance-schedule', icon: CalendarDays },
         { key: 'spare-parts', label: '备件需求预测', path: '/spare-parts', icon: PackageSearch },
         { key: 'knowledge', label: '智脑知识库', path: '/knowledge-base', icon: Library },
       ]
@@ -196,6 +250,13 @@ const MainLayout: React.FC = () => {
     return '仪表盘';
   };
 
+  // 规范化路由到菜单 key，确保 /devices/:id 等动态路由也能高亮
+  const activeKey = (() => {
+    const path = location.pathname;
+    if (path.startsWith('/devices/')) return '/asset-monitor';
+    return path;
+  })();
+
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       {/* Sidebar */}
@@ -218,7 +279,7 @@ const MainLayout: React.FC = () => {
             <SidebarItem
               key={item.key}
               item={item}
-              activeKey={location.pathname}
+              activeKey={activeKey}
               collapsed={collapsed}
               onNavigate={(path: string) => navigate(path)}
               openKeys={openKeys}
@@ -257,6 +318,22 @@ const MainLayout: React.FC = () => {
             </div>
             
             <div className="flex items-center gap-4">
+              <Tooltip title={isKiosk ? '退出车间大屏 (Esc)' : '进入车间大屏（全屏 + 大字体 + 自动刷新）'}>
+                <Button
+                  type={isKiosk ? 'primary' : 'text'}
+                  icon={isKiosk ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                  onClick={toggleKiosk}
+                  className={isKiosk ? 'animate-pulse' : ''}
+                >
+                  {isKiosk ? '退出大屏' : '车间大屏'}
+                </Button>
+              </Tooltip>
+              {isKiosk && (
+                <span className="text-xs text-blue-600 flex items-center gap-1">
+                  <RefreshCw size={12} className="animate-spin" />
+                  60秒自动刷新
+                </span>
+              )}
               <Tooltip title="通知中心">
                 <Badge count={3} size="small" className="cursor-pointer">
                   <Bell size={20} className="text-slate-500 hover:text-slate-800" />
@@ -267,10 +344,17 @@ const MainLayout: React.FC = () => {
               
               <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" arrow>
                 <div className="flex items-center gap-3 cursor-pointer p-1 hover:bg-slate-100 rounded-lg transition-colors">
-                  <Avatar src="https://i.pravatar.cc/150?u=a042581f4e29026704d" icon={<User />} />
+                  <Avatar
+                    style={{ background: 'linear-gradient(135deg,#6366f1,#a855f7)', verticalAlign: 'middle' }}
+                    icon={<User size={16} />}
+                  >
+                    {auth?.name?.[0] ?? 'U'}
+                  </Avatar>
                   <div className="hidden md:block">
-                    <p className="text-sm font-medium text-slate-700 leading-tight">系统管理员</p>
-                    <p className="text-[10px] text-slate-500">高级运维专家</p>
+                    <p className="text-sm font-medium text-slate-700 leading-tight">{auth?.name ?? '访客'}</p>
+                    <p className="text-[10px] text-slate-500">
+                      {auth?.role === 'admin' ? '系统管理员' : auth?.role === 'engineer' ? '运维工程师' : '未登录'}
+                    </p>
                   </div>
                   <ChevronDown size={14} className="text-slate-400" />
                 </div>
