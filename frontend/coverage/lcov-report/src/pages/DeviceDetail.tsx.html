@@ -1,0 +1,1711 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/pages/DeviceDetail.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/pages</a> DeviceDetail.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/468</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/1</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/468</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a>
+<a name='L396'></a><a href='#L396'>396</a>
+<a name='L397'></a><a href='#L397'>397</a>
+<a name='L398'></a><a href='#L398'>398</a>
+<a name='L399'></a><a href='#L399'>399</a>
+<a name='L400'></a><a href='#L400'>400</a>
+<a name='L401'></a><a href='#L401'>401</a>
+<a name='L402'></a><a href='#L402'>402</a>
+<a name='L403'></a><a href='#L403'>403</a>
+<a name='L404'></a><a href='#L404'>404</a>
+<a name='L405'></a><a href='#L405'>405</a>
+<a name='L406'></a><a href='#L406'>406</a>
+<a name='L407'></a><a href='#L407'>407</a>
+<a name='L408'></a><a href='#L408'>408</a>
+<a name='L409'></a><a href='#L409'>409</a>
+<a name='L410'></a><a href='#L410'>410</a>
+<a name='L411'></a><a href='#L411'>411</a>
+<a name='L412'></a><a href='#L412'>412</a>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a>
+<a name='L435'></a><a href='#L435'>435</a>
+<a name='L436'></a><a href='#L436'>436</a>
+<a name='L437'></a><a href='#L437'>437</a>
+<a name='L438'></a><a href='#L438'>438</a>
+<a name='L439'></a><a href='#L439'>439</a>
+<a name='L440'></a><a href='#L440'>440</a>
+<a name='L441'></a><a href='#L441'>441</a>
+<a name='L442'></a><a href='#L442'>442</a>
+<a name='L443'></a><a href='#L443'>443</a>
+<a name='L444'></a><a href='#L444'>444</a>
+<a name='L445'></a><a href='#L445'>445</a>
+<a name='L446'></a><a href='#L446'>446</a>
+<a name='L447'></a><a href='#L447'>447</a>
+<a name='L448'></a><a href='#L448'>448</a>
+<a name='L449'></a><a href='#L449'>449</a>
+<a name='L450'></a><a href='#L450'>450</a>
+<a name='L451'></a><a href='#L451'>451</a>
+<a name='L452'></a><a href='#L452'>452</a>
+<a name='L453'></a><a href='#L453'>453</a>
+<a name='L454'></a><a href='#L454'>454</a>
+<a name='L455'></a><a href='#L455'>455</a>
+<a name='L456'></a><a href='#L456'>456</a>
+<a name='L457'></a><a href='#L457'>457</a>
+<a name='L458'></a><a href='#L458'>458</a>
+<a name='L459'></a><a href='#L459'>459</a>
+<a name='L460'></a><a href='#L460'>460</a>
+<a name='L461'></a><a href='#L461'>461</a>
+<a name='L462'></a><a href='#L462'>462</a>
+<a name='L463'></a><a href='#L463'>463</a>
+<a name='L464'></a><a href='#L464'>464</a>
+<a name='L465'></a><a href='#L465'>465</a>
+<a name='L466'></a><a href='#L466'>466</a>
+<a name='L467'></a><a href='#L467'>467</a>
+<a name='L468'></a><a href='#L468'>468</a>
+<a name='L469'></a><a href='#L469'>469</a>
+<a name='L470'></a><a href='#L470'>470</a>
+<a name='L471'></a><a href='#L471'>471</a>
+<a name='L472'></a><a href='#L472'>472</a>
+<a name='L473'></a><a href='#L473'>473</a>
+<a name='L474'></a><a href='#L474'>474</a>
+<a name='L475'></a><a href='#L475'>475</a>
+<a name='L476'></a><a href='#L476'>476</a>
+<a name='L477'></a><a href='#L477'>477</a>
+<a name='L478'></a><a href='#L478'>478</a>
+<a name='L479'></a><a href='#L479'>479</a>
+<a name='L480'></a><a href='#L480'>480</a>
+<a name='L481'></a><a href='#L481'>481</a>
+<a name='L482'></a><a href='#L482'>482</a>
+<a name='L483'></a><a href='#L483'>483</a>
+<a name='L484'></a><a href='#L484'>484</a>
+<a name='L485'></a><a href='#L485'>485</a>
+<a name='L486'></a><a href='#L486'>486</a>
+<a name='L487'></a><a href='#L487'>487</a>
+<a name='L488'></a><a href='#L488'>488</a>
+<a name='L489'></a><a href='#L489'>489</a>
+<a name='L490'></a><a href='#L490'>490</a>
+<a name='L491'></a><a href='#L491'>491</a>
+<a name='L492'></a><a href='#L492'>492</a>
+<a name='L493'></a><a href='#L493'>493</a>
+<a name='L494'></a><a href='#L494'>494</a>
+<a name='L495'></a><a href='#L495'>495</a>
+<a name='L496'></a><a href='#L496'>496</a>
+<a name='L497'></a><a href='#L497'>497</a>
+<a name='L498'></a><a href='#L498'>498</a>
+<a name='L499'></a><a href='#L499'>499</a>
+<a name='L500'></a><a href='#L500'>500</a>
+<a name='L501'></a><a href='#L501'>501</a>
+<a name='L502'></a><a href='#L502'>502</a>
+<a name='L503'></a><a href='#L503'>503</a>
+<a name='L504'></a><a href='#L504'>504</a>
+<a name='L505'></a><a href='#L505'>505</a>
+<a name='L506'></a><a href='#L506'>506</a>
+<a name='L507'></a><a href='#L507'>507</a>
+<a name='L508'></a><a href='#L508'>508</a>
+<a name='L509'></a><a href='#L509'>509</a>
+<a name='L510'></a><a href='#L510'>510</a>
+<a name='L511'></a><a href='#L511'>511</a>
+<a name='L512'></a><a href='#L512'>512</a>
+<a name='L513'></a><a href='#L513'>513</a>
+<a name='L514'></a><a href='#L514'>514</a>
+<a name='L515'></a><a href='#L515'>515</a>
+<a name='L516'></a><a href='#L516'>516</a>
+<a name='L517'></a><a href='#L517'>517</a>
+<a name='L518'></a><a href='#L518'>518</a>
+<a name='L519'></a><a href='#L519'>519</a>
+<a name='L520'></a><a href='#L520'>520</a>
+<a name='L521'></a><a href='#L521'>521</a>
+<a name='L522'></a><a href='#L522'>522</a>
+<a name='L523'></a><a href='#L523'>523</a>
+<a name='L524'></a><a href='#L524'>524</a>
+<a name='L525'></a><a href='#L525'>525</a>
+<a name='L526'></a><a href='#L526'>526</a>
+<a name='L527'></a><a href='#L527'>527</a>
+<a name='L528'></a><a href='#L528'>528</a>
+<a name='L529'></a><a href='#L529'>529</a>
+<a name='L530'></a><a href='#L530'>530</a>
+<a name='L531'></a><a href='#L531'>531</a>
+<a name='L532'></a><a href='#L532'>532</a>
+<a name='L533'></a><a href='#L533'>533</a>
+<a name='L534'></a><a href='#L534'>534</a>
+<a name='L535'></a><a href='#L535'>535</a>
+<a name='L536'></a><a href='#L536'>536</a>
+<a name='L537'></a><a href='#L537'>537</a>
+<a name='L538'></a><a href='#L538'>538</a>
+<a name='L539'></a><a href='#L539'>539</a>
+<a name='L540'></a><a href='#L540'>540</a>
+<a name='L541'></a><a href='#L541'>541</a>
+<a name='L542'></a><a href='#L542'>542</a>
+<a name='L543'></a><a href='#L543'>543</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" >import React, { useState, useEffect } from 'react';</span></span></span>
+<span class="cstat-no" title="statement not covered" >import { useParams, useNavigate } from 'react-router-dom';</span>
+import {
+  ArrowLeft,
+  Activity,
+  Gauge,
+  FileText,
+  Box,
+  Bot,
+  Download,
+  X,
+  Plus,
+  Sliders,
+<span class="cstat-no" title="statement not covered" >} from 'lucide-react';</span>
+<span class="cstat-no" title="statement not covered" >import { Tabs, Button, Tag, Progress, Card, Table } from 'antd';</span>
+<span class="cstat-no" title="statement not covered" >import ReactECharts from 'echarts-for-react';</span>
+<span class="cstat-no" title="statement not covered" >import SelfTuningPanel from '../components/SelfTuningPanel';</span>
+<span class="cstat-no" title="statement not covered" >import * as echarts from 'echarts';</span>
+<span class="cstat-no" title="statement not covered" >import RealTimeChart from '../components/RealTimeChart';</span>
+<span class="cstat-no" title="statement not covered" >import StreamingMarkdown from '../components/StreamingMarkdown';</span>
+<span class="cstat-no" title="statement not covered" >import { useDevices } from '../store';</span>
+<span class="cstat-no" title="statement not covered" >import DeviceTwin, { preloadMachineModel } from '../components/three/DeviceTwin';</span>
+import type { DeviceStatus } from '../types';
+&nbsp;
+<span class="cstat-no" title="statement not covered" >const STATUS_TAG: Record&lt;DeviceStatus, { color: string; text: string }&gt; = {</span>
+<span class="cstat-no" title="statement not covered" >  running: { color: 'success', text: '运行中' },</span>
+<span class="cstat-no" title="statement not covered" >  warning: { color: 'warning', text: '预警' },</span>
+<span class="cstat-no" title="statement not covered" >  stopped: { color: 'error', text: '停机' },</span>
+<span class="cstat-no" title="statement not covered" >  maintenance: { color: 'processing', text: '维修中' },</span>
+<span class="cstat-no" title="statement not covered" >};</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >const DeviceDetail: React.FC = () =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >  const { id } = useParams();</span>
+<span class="cstat-no" title="statement not covered" >  const navigate = useNavigate();</span>
+<span class="cstat-no" title="statement not covered" >  const devices = useDevices();</span>
+<span class="cstat-no" title="statement not covered" >  const currentDevice = devices.find(d =&gt; d.id === id);</span>
+<span class="cstat-no" title="statement not covered" >  const [activeTab, setActiveTab] = useState('health');</span>
+&nbsp;
+  // 提前预加载 glTF 模型 (若存在)
+<span class="cstat-no" title="statement not covered" >  useEffect(() =&gt; { preloadMachineModel('/models/cnc-machine.glb'); }, []);</span>
+<span class="cstat-no" title="statement not covered" >  const [reportSource, setReportSource] = useState('');</span>
+<span class="cstat-no" title="statement not covered" >  const [show3DTwin, setShow3DTwin] = useState(false);</span>
+<span class="cstat-no" title="statement not covered" >  const [selectedPart, setSelectedPart] = useState&lt;string | null&gt;(null);</span>
+&nbsp;
+  // Mock Real-time Data - 基于真实设备实时指标 + 轻微扰动
+<span class="cstat-no" title="statement not covered" >  const [vibrationData, setVibrationData] = useState&lt;number[]&gt;([]);</span>
+<span class="cstat-no" title="statement not covered" >  const [temperatureData, setTemperatureData] = useState&lt;number[]&gt;([]);</span>
+<span class="cstat-no" title="statement not covered" >  const [currentData, setCurrentData] = useState&lt;number[]&gt;([]);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  useEffect(() =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    if (!currentDevice) return;</span>
+<span class="cstat-no" title="statement not covered" >    const baseV = currentDevice.realtime?.vibration ?? 4.0;</span>
+<span class="cstat-no" title="statement not covered" >    const baseT = currentDevice.realtime?.temperature ?? 70;</span>
+<span class="cstat-no" title="statement not covered" >    const baseC = currentDevice.realtime?.current ?? 25;</span>
+    // 初始填充 30 个点，平滑过渡
+<span class="cstat-no" title="statement not covered" >    const seed = (base: number, n: number, jitter: number) =&gt;</span>
+<span class="cstat-no" title="statement not covered" >      Array.from({ length: n }, () =&gt; base + (Math.random() - 0.5) * jitter);</span>
+<span class="cstat-no" title="statement not covered" >    setVibrationData(seed(baseV, 30, 0.6));</span>
+<span class="cstat-no" title="statement not covered" >    setTemperatureData(seed(baseT, 30, 1.2));</span>
+<span class="cstat-no" title="statement not covered" >    setCurrentData(seed(baseC, 30, 2.0));</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    const interval = setInterval(() =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >      setVibrationData(prev =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >        const last = prev[prev.length - 1] ?? baseV;</span>
+<span class="cstat-no" title="statement not covered" >        const next = last * 0.85 + baseV * 0.15 + (Math.random() - 0.5) * 0.5;</span>
+<span class="cstat-no" title="statement not covered" >        return [...prev, next].slice(-50);</span>
+<span class="cstat-no" title="statement not covered" >      });</span>
+<span class="cstat-no" title="statement not covered" >      setTemperatureData(prev =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >        const last = prev[prev.length - 1] ?? baseT;</span>
+<span class="cstat-no" title="statement not covered" >        const next = last * 0.9 + baseT * 0.1 + (Math.random() - 0.5) * 0.8;</span>
+<span class="cstat-no" title="statement not covered" >        return [...prev, next].slice(-50);</span>
+<span class="cstat-no" title="statement not covered" >      });</span>
+<span class="cstat-no" title="statement not covered" >      setCurrentData(prev =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >        const last = prev[prev.length - 1] ?? baseC;</span>
+<span class="cstat-no" title="statement not covered" >        const next = last * 0.85 + baseC * 0.15 + (Math.random() - 0.5) * 1.5;</span>
+<span class="cstat-no" title="statement not covered" >        return [...prev, next].slice(-50);</span>
+<span class="cstat-no" title="statement not covered" >      });</span>
+<span class="cstat-no" title="statement not covered" >    }, 200);</span>
+<span class="cstat-no" title="statement not covered" >    return () =&gt; clearInterval(interval);</span>
+<span class="cstat-no" title="statement not covered" >  }, [currentDevice?.id]);</span>
+&nbsp;
+  // 健康评分维度 - 优先用真实数据，回退到默认
+<span class="cstat-no" title="statement not covered" >  const healthDims = currentDevice?.healthDimensions ?? {</span>
+<span class="cstat-no" title="statement not covered" >    spindle: 70, servo: 70, hydraulics: 70, lubrication: 70, electrical: 70,</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+<span class="cstat-no" title="statement not covered" >  const DIM_LABELS: Record&lt;keyof typeof healthDims, string&gt; = {</span>
+<span class="cstat-no" title="statement not covered" >    spindle: '主轴',</span>
+<span class="cstat-no" title="statement not covered" >    servo: '伺服',</span>
+<span class="cstat-no" title="statement not covered" >    hydraulics: '液压',</span>
+<span class="cstat-no" title="statement not covered" >    lubrication: '润滑',</span>
+<span class="cstat-no" title="statement not covered" >    electrical: '电气',</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+<span class="cstat-no" title="statement not covered" >  const radarValues = (Object.keys(healthDims) as Array&lt;keyof typeof healthDims&gt;).map(k =&gt; healthDims[k]);</span>
+  // 健康分最低维度 (用于 AI 报告根因)
+<span class="cstat-no" title="statement not covered" >  const worstKey = (Object.entries(healthDims) as Array&lt;[keyof typeof healthDims, number]&gt;)</span>
+<span class="cstat-no" title="statement not covered" >    .sort((a, b) =&gt; a[1] - b[1])[0];</span>
+<span class="cstat-no" title="statement not covered" >  const worstLabel = DIM_LABELS[worstKey[0]];</span>
+<span class="cstat-no" title="statement not covered" >  const worstScore = worstKey[1];</span>
+&nbsp;
+  // Health Radar Chart Option
+<span class="cstat-no" title="statement not covered" >  const radarOption = {</span>
+<span class="cstat-no" title="statement not covered" >    title: { text: '' },</span>
+<span class="cstat-no" title="statement not covered" >    tooltip: {},</span>
+<span class="cstat-no" title="statement not covered" >    radar: {</span>
+<span class="cstat-no" title="statement not covered" >      indicator: (Object.keys(healthDims) as Array&lt;keyof typeof healthDims&gt;).map(k =&gt; ({</span>
+<span class="cstat-no" title="statement not covered" >        name: DIM_LABELS[k], max: 100,</span>
+<span class="cstat-no" title="statement not covered" >      })),</span>
+<span class="cstat-no" title="statement not covered" >      radius: '65%',</span>
+<span class="cstat-no" title="statement not covered" >      splitNumber: 4,</span>
+<span class="cstat-no" title="statement not covered" >      axisName: {</span>
+<span class="cstat-no" title="statement not covered" >        color: '#64748b',</span>
+<span class="cstat-no" title="statement not covered" >        formatter: (name: string, indicator: any) =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >          const score = healthDims[indicator.name as keyof typeof healthDims] ?? 70;</span>
+<span class="cstat-no" title="statement not covered" >          return `{a|${name}}\n{b|${score}}`;</span>
+<span class="cstat-no" title="statement not covered" >        },</span>
+<span class="cstat-no" title="statement not covered" >        rich: {</span>
+<span class="cstat-no" title="statement not covered" >          a: { fontSize: 12, color: '#64748b', align: 'center' },</span>
+<span class="cstat-no" title="statement not covered" >          b: { fontSize: 14, fontWeight: 'bold', color: '#1e293b', align: 'center', padding: [4, 0] }</span>
+<span class="cstat-no" title="statement not covered" >        }</span>
+<span class="cstat-no" title="statement not covered" >      }</span>
+<span class="cstat-no" title="statement not covered" >    },</span>
+<span class="cstat-no" title="statement not covered" >    series: [</span>
+<span class="cstat-no" title="statement not covered" >      {</span>
+<span class="cstat-no" title="statement not covered" >        name: '健康指标',</span>
+<span class="cstat-no" title="statement not covered" >        type: 'radar',</span>
+<span class="cstat-no" title="statement not covered" >        data: [</span>
+<span class="cstat-no" title="statement not covered" >          {</span>
+<span class="cstat-no" title="statement not covered" >            value: radarValues,</span>
+<span class="cstat-no" title="statement not covered" >            name: '当前状态',</span>
+<span class="cstat-no" title="statement not covered" >            itemStyle: { color: '#2563EB' },</span>
+<span class="cstat-no" title="statement not covered" >            areaStyle: {</span>
+<span class="cstat-no" title="statement not covered" >              color: new echarts.graphic.RadialGradient(0.5, 0.5, 1, [</span>
+<span class="cstat-no" title="statement not covered" >                { offset: 0, color: 'rgba(37, 99, 235, 0.1)' },</span>
+<span class="cstat-no" title="statement not covered" >                { offset: 1, color: 'rgba(37, 99, 235, 0.4)' }</span>
+<span class="cstat-no" title="statement not covered" >              ])</span>
+<span class="cstat-no" title="statement not covered" >            },</span>
+<span class="cstat-no" title="statement not covered" >            symbolSize: 6,</span>
+<span class="cstat-no" title="statement not covered" >          }</span>
+<span class="cstat-no" title="statement not covered" >        ]</span>
+<span class="cstat-no" title="statement not covered" >      }</span>
+<span class="cstat-no" title="statement not covered" >    ]</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+&nbsp;
+  // Health Trend Chart Option
+<span class="cstat-no" title="statement not covered" >  const trendOption = {</span>
+<span class="cstat-no" title="statement not covered" >    tooltip: { </span>
+<span class="cstat-no" title="statement not covered" >      trigger: 'axis',</span>
+<span class="cstat-no" title="statement not covered" >      backgroundColor: 'rgba(255, 255, 255, 0.9)',</span>
+<span class="cstat-no" title="statement not covered" >      borderWidth: 0,</span>
+<span class="cstat-no" title="statement not covered" >      shadowBlur: 10,</span>
+<span class="cstat-no" title="statement not covered" >      shadowColor: 'rgba(0,0,0,0.1)'</span>
+<span class="cstat-no" title="statement not covered" >    },</span>
+<span class="cstat-no" title="statement not covered" >    legend: {</span>
+<span class="cstat-no" title="statement not covered" >      data: ['实测评分', 'AI 预测', '置信区间'],</span>
+<span class="cstat-no" title="statement not covered" >      bottom: 0</span>
+<span class="cstat-no" title="statement not covered" >    },</span>
+<span class="cstat-no" title="statement not covered" >    grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },</span>
+<span class="cstat-no" title="statement not covered" >    xAxis: {</span>
+<span class="cstat-no" title="statement not covered" >      type: 'category',</span>
+<span class="cstat-no" title="statement not covered" >      boundaryGap: false,</span>
+<span class="cstat-no" title="statement not covered" >      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日', '预测1', '预测2', '预测3'],</span>
+<span class="cstat-no" title="statement not covered" >      axisLine: { lineStyle: { color: '#e2e8f0' } },</span>
+<span class="cstat-no" title="statement not covered" >      axisLabel: { color: '#64748b' }</span>
+<span class="cstat-no" title="statement not covered" >    },</span>
+<span class="cstat-no" title="statement not covered" >    yAxis: { </span>
+<span class="cstat-no" title="statement not covered" >      type: 'value', </span>
+<span class="cstat-no" title="statement not covered" >      max: 100, </span>
+<span class="cstat-no" title="statement not covered" >      min: 0,</span>
+<span class="cstat-no" title="statement not covered" >      splitLine: { lineStyle: { type: 'dashed', color: '#f1f5f9' } }</span>
+<span class="cstat-no" title="statement not covered" >    },</span>
+<span class="cstat-no" title="statement not covered" >    series: [</span>
+<span class="cstat-no" title="statement not covered" >      {</span>
+<span class="cstat-no" title="statement not covered" >        name: '实测评分',</span>
+<span class="cstat-no" title="statement not covered" >        type: 'line',</span>
+<span class="cstat-no" title="statement not covered" >        data: [95, 94, 93, 92, 88, 87, 85],</span>
+<span class="cstat-no" title="statement not covered" >        smooth: true,</span>
+<span class="cstat-no" title="statement not covered" >        lineStyle: { color: '#2563EB', width: 3 },</span>
+<span class="cstat-no" title="statement not covered" >        symbolSize: 8,</span>
+<span class="cstat-no" title="statement not covered" >        itemStyle: { color: '#2563EB' },</span>
+<span class="cstat-no" title="statement not covered" >        areaStyle: {</span>
+<span class="cstat-no" title="statement not covered" >          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [</span>
+<span class="cstat-no" title="statement not covered" >            { offset: 0, color: 'rgba(37, 99, 235, 0.2)' },</span>
+<span class="cstat-no" title="statement not covered" >            { offset: 1, color: 'rgba(37, 99, 235, 0.0)' }</span>
+<span class="cstat-no" title="statement not covered" >          ])</span>
+<span class="cstat-no" title="statement not covered" >        }</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      {</span>
+<span class="cstat-no" title="statement not covered" >        name: 'AI 预测',</span>
+<span class="cstat-no" title="statement not covered" >        type: 'line',</span>
+<span class="cstat-no" title="statement not covered" >        data: [null, null, null, null, null, null, 85, 83, 80, 78],</span>
+<span class="cstat-no" title="statement not covered" >        smooth: true,</span>
+<span class="cstat-no" title="statement not covered" >        lineStyle: { color: '#F59E0B', width: 3, type: 'dashed' },</span>
+<span class="cstat-no" title="statement not covered" >        symbol: 'diamond',</span>
+<span class="cstat-no" title="statement not covered" >        symbolSize: 8,</span>
+<span class="cstat-no" title="statement not covered" >        itemStyle: { color: '#F59E0B' }</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      {</span>
+<span class="cstat-no" title="statement not covered" >        name: '置信区间',</span>
+<span class="cstat-no" title="statement not covered" >        type: 'line',</span>
+<span class="cstat-no" title="statement not covered" >        data: [null, null, null, null, null, null, [85, 85], [80, 86], [75, 85], [72, 84]],</span>
+<span class="cstat-no" title="statement not covered" >        smooth: true,</span>
+<span class="cstat-no" title="statement not covered" >        lineStyle: { opacity: 0 },</span>
+<span class="cstat-no" title="statement not covered" >        stack: 'confidence',</span>
+<span class="cstat-no" title="statement not covered" >        areaStyle: { color: 'rgba(245, 158, 11, 0.1)' },</span>
+<span class="cstat-no" title="statement not covered" >        symbol: 'none'</span>
+<span class="cstat-no" title="statement not covered" >      }</span>
+<span class="cstat-no" title="statement not covered" >    ]</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  const handleGenerateReport = () =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    if (!currentDevice) return;</span>
+<span class="cstat-no" title="statement not covered" >    const rt = currentDevice.realtime;</span>
+<span class="cstat-no" title="statement not covered" >    const t = rt?.temperature ?? 0;</span>
+<span class="cstat-no" title="statement not covered" >    const v = rt?.vibration ?? 0;</span>
+<span class="cstat-no" title="statement not covered" >    const l = rt?.load ?? 0;</span>
+&nbsp;
+    // 根据最差维度生成不同的报告模板
+<span class="cstat-no" title="statement not covered" >    const dimToAdvice: Record&lt;string, { root: string; action: string; tool: string }&gt; = {</span>
+<span class="cstat-no" title="statement not covered" >      spindle: {</span>
+<span class="cstat-no" title="statement not covered" >        root: '主轴单元振动 ${v}mm/s 与温度 ${t}°C 已超过阈值 ${currentDevice.thresholds?.vibrationMax ?? 4.5}mm/s，谐波特征与轴承早期磨损一致。',</span>
+<span class="cstat-no" title="statement not covered" >        action: '立即停机检查主轴轴承 (SKF 6004) 的游隙与润滑膜厚度；建议在 24h 内完成振动复测。',</span>
+<span class="cstat-no" title="statement not covered" >        tool: '推荐先更换 T03 刀具并恢复标准进给倍率 100%，以排除刀具不平衡因素。',</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      servo: {</span>
+<span class="cstat-no" title="statement not covered" >        root: '伺服系统跟随误差偏大、关节扭矩告警，结合关节编码器数据存在爬行特征，疑似谐波减速器内润滑不足。',</span>
+<span class="cstat-no" title="statement not covered" >        action: '检查 A1/A3 关节减速器油色与含水量，更换 Klüber Isoflex NBU-15 润滑脂。',</span>
+<span class="cstat-no" title="statement not covered" >        tool: '停机后 4 小时内执行机械回零与精度补偿，避免带载位置误差扩大。',</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      hydraulics: {</span>
+<span class="cstat-no" title="statement not covered" >        root: '液压系统油温 ${t}°C 已临近告警值 80°C，滤油器压差持续升高，阀块响应时间延长。',</span>
+<span class="cstat-no" title="statement not covered" >        action: '停机更换液压油滤芯 (HC9600FKT8H)，同步清洗油箱磁棒。',</span>
+<span class="cstat-no" title="statement not covered" >        tool: '建议加装油温在线监测，长期均值超 65°C 需排查冷却器。',</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      lubrication: {</span>
+<span class="cstat-no" title="statement not covered" >        root: '润滑点 6/8 的 LDI 指数低于警戒线 0.8，自动注油器周期异常。',</span>
+<span class="cstat-no" title="statement not covered" >        action: '立即派工到现场补注 Shell Gadus S2 V220 润滑脂，复位注油器计数。',</span>
+<span class="cstat-no" title="statement not covered" >        tool: '同时检查 1 号润滑分配阀 (1/16) 是否有堵塞。',</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >      electrical: {</span>
+<span class="cstat-no" title="statement not covered" >        root: '主回路电流谐波 THD 偏高 4.2%，功率因数 0.85 低于基准 0.92，变频器 IGBT 温度 ${t}°C 已逼近阈值。',</span>
+<span class="cstat-no" title="statement not covered" >        action: '检查变频器直流母线电容 ESR，更换老化的散热风扇。',</span>
+<span class="cstat-no" title="statement not covered" >        tool: '确认最近一次电网谐波评估是否在 3 个月内，必要时加装有源滤波器。',</span>
+<span class="cstat-no" title="statement not covered" >      },</span>
+<span class="cstat-no" title="statement not covered" >    };</span>
+<span class="cstat-no" title="statement not covered" >    const advice = dimToAdvice[worstKey[0]] ?? dimToAdvice.spindle;</span>
+<span class="cstat-no" title="statement not covered" >    const root = advice.root.replace('${v}', v.toFixed(1)).replace('${t}', `${t}`).replace('${l}', l.toFixed(0));</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >    setReportSource(`# ${currentDevice.id} ${currentDevice.name} - AI 健康诊断报告</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >&gt; **生成时间**: ${new Date().toLocaleString('zh-CN')}  </span>
+<span class="cstat-no" title="statement not covered" >&gt; **当前健康分**: ${currentDevice.healthScore}  |  **最差维度**: ${worstLabel} (${worstScore} 分)  </span>
+<span class="cstat-no" title="statement not covered" >&gt; **AI 建议等级**: ${currentDevice.healthScore &gt;= 80 ? '🟢 正常巡检' : currentDevice.healthScore &gt;= 60 ? '🟡 关注' : '🔴 立即介入'}</span>
+&nbsp;
+## 1. 关键发现
+<span class="cstat-no" title="statement not covered" >- **核心症状**: ${root}</span>
+<span class="cstat-no" title="statement not covered" >- **关联信号**: 主轴负载 ${l}%、电流 ${rt?.current ?? '-'}A、功率 ${rt?.powerKw ?? '-'}kW</span>
+<span class="cstat-no" title="statement not covered" >- **历史对比**: 同类设备健康分平均 86，本机 ${currentDevice.healthScore}，处于均值线下方 ${86 - currentDevice.healthScore} 分</span>
+&nbsp;
+## 2. 根因归因
+<span class="cstat-no" title="statement not covered" >${advice.action}</span>
+&nbsp;
+## 3. 建议措施
+<span class="cstat-no" title="statement not covered" >- [ ] **72h 内**: ${advice.action}</span>
+<span class="cstat-no" title="statement not covered" >- [ ] **下次停机**: ${advice.tool}</span>
+<span class="cstat-no" title="statement not covered" >- [ ] **预防性工单**: 建议自动创建一张 "${currentDevice.id} 设备深度保养" 工单 (普通优先级)</span>
+&nbsp;
+## 4. 关联风险
+<span class="cstat-no" title="statement not covered" >- 所在产线: ${currentDevice.line}</span>
+<span class="cstat-no" title="statement not covered" >- 最近一次保养: ${currentDevice.lastMaintenance}</span>
+<span class="cstat-no" title="statement not covered" >- 估算停机损失: ¥${currentDevice.hourlyCost ?? 0}/h`);</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  const getHealthStatus = (score: number) =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    if (score &gt;= 85) return { color: '#10B981', text: '健康', status: 'success' };</span>
+<span class="cstat-no" title="statement not covered" >    if (score &gt;= 60) return { color: '#F59E0B', text: '预警', status: 'warning' };</span>
+<span class="cstat-no" title="statement not covered" >    return { color: '#EF4444', text: '危险', status: 'exception' };</span>
+<span class="cstat-no" title="statement not covered" >  };</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  const healthScore = currentDevice?.healthScore ?? 85;</span>
+<span class="cstat-no" title="statement not covered" >  const healthStatus = getHealthStatus(healthScore);</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  return (</span>
+<span class="cstat-no" title="statement not covered" >    &lt;div className="space-y-6"&gt;</span>
+      {/* Header */}
+<span class="cstat-no" title="statement not covered" >      &lt;div className="flex items-center gap-4"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;Button </span>
+<span class="cstat-no" title="statement not covered" >          icon={&lt;ArrowLeft size={18} /&gt;} </span>
+<span class="cstat-no" title="statement not covered" >          type="text" </span>
+<span class="cstat-no" title="statement not covered" >          onClick={() =&gt; navigate(-1)} </span>
+<span class="cstat-no" title="statement not covered" >          className="hover:bg-slate-100"</span>
+<span class="cstat-no" title="statement not covered" >        /&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;div&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            {currentDevice?.name ?? `设备 ${id}`}</span>
+<span class="cstat-no" title="statement not covered" >            {currentDevice &amp;&amp; (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;Tag color={STATUS_TAG[currentDevice.status].color}&gt;</span>
+<span class="cstat-no" title="statement not covered" >                {STATUS_TAG[currentDevice.status].text}</span>
+<span class="cstat-no" title="statement not covered" >              &lt;/Tag&gt;</span>
+            )}
+<span class="cstat-no" title="statement not covered" >          &lt;/h1&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;p className="text-slate-500"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            编号: &lt;span className="font-mono"&gt;{id}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >            {currentDevice?.model &amp;&amp; &lt;&gt; | 型号: {currentDevice.model}&lt;/&gt;}</span>
+<span class="cstat-no" title="statement not covered" >            {currentDevice?.workshop &amp;&amp; (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;&gt; | 位置: {currentDevice.workshop} - {currentDevice.line}&lt;/&gt;</span>
+            )}
+<span class="cstat-no" title="statement not covered" >          &lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;div className="ml-auto flex gap-3"&gt;</span>
+<span class="cstat-no" title="statement not covered" >           &lt;Button </span>
+<span class="cstat-no" title="statement not covered" >             icon={&lt;Box size={16} /&gt;} </span>
+<span class="cstat-no" title="statement not covered" >             onClick={() =&gt; setShow3DTwin(true)}</span>
+<span class="cstat-no" title="statement not covered" >             className={activeTab === '3d' ? 'bg-primary text-white' : ''}</span>
+<span class="cstat-no" title="statement not covered" >           &gt;</span>
+             查看 3D 孪生
+<span class="cstat-no" title="statement not covered" >           &lt;/Button&gt;</span>
+<span class="cstat-no" title="statement not covered" >           &lt;Button icon={&lt;FileText size={16} /&gt;} onClick={() =&gt; navigate(`/work-orders?device=${id}`)}&gt;维保日志&lt;/Button&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >      &lt;/div&gt;</span>
+&nbsp;
+      {/* 3D Twin Modal / Overlay */}
+<span class="cstat-no" title="statement not covered" >      {show3DTwin &amp;&amp; currentDevice &amp;&amp; (</span>
+<span class="cstat-no" title="statement not covered" >        &lt;div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6 backdrop-blur-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;div className="bg-slate-900 w-full h-full rounded-2xl overflow-hidden relative flex flex-col"&gt;</span>
+            {/* 3D Header */}
+<span class="cstat-no" title="statement not covered" >            &lt;div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-10 bg-gradient-to-b from-black/80 to-transparent pointer-events-none"&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;h2 className="text-xl font-bold flex items-center gap-3 text-white"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;span className="text-cyan-400"&gt;◆&lt;/span&gt; 数字孪生: {id}</span>
+<span class="cstat-no" title="statement not covered" >                &lt;/h2&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-slate-400 text-sm"&gt;{currentDevice.name} · {currentDevice.model}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;Button</span>
+<span class="cstat-no" title="statement not covered" >                type="text"</span>
+<span class="cstat-no" title="statement not covered" >                icon={&lt;X className="text-white" size={20} /&gt;}</span>
+<span class="cstat-no" title="statement not covered" >                onClick={() =&gt; { setShow3DTwin(false); setSelectedPart(null); }}</span>
+<span class="cstat-no" title="statement not covered" >                className="hover:bg-white/10 pointer-events-auto"</span>
+<span class="cstat-no" title="statement not covered" >              /&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;/div&gt;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >            &lt;div className="flex-1 pt-16"&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;DeviceTwin</span>
+<span class="cstat-no" title="statement not covered" >                device={currentDevice}</span>
+<span class="cstat-no" title="statement not covered" >                selectedPart={selectedPart}</span>
+<span class="cstat-no" title="statement not covered" >                onSelectPart={setSelectedPart}</span>
+<span class="cstat-no" title="statement not covered" >              /&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;/div&gt;</span>
+      )}
+&nbsp;
+<span class="cstat-no" title="statement not covered" >      &lt;Tabs </span>
+<span class="cstat-no" title="statement not covered" >        activeKey={activeTab} </span>
+<span class="cstat-no" title="statement not covered" >        onChange={setActiveTab}</span>
+<span class="cstat-no" title="statement not covered" >        type="card"</span>
+<span class="cstat-no" title="statement not covered" >        items={[</span>
+<span class="cstat-no" title="statement not covered" >          {</span>
+<span class="cstat-no" title="statement not covered" >            key: 'health',</span>
+<span class="cstat-no" title="statement not covered" >            label: &lt;span className="flex items-center gap-2"&gt;&lt;Activity size={16} /&gt; 健康 360&lt;/span&gt;,</span>
+<span class="cstat-no" title="statement not covered" >            children: (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;div className="space-y-6"&gt;</span>
+                {/* Health Score &amp; Radar */}
+<span class="cstat-no" title="statement not covered" >                &lt;div className="grid grid-cols-1 lg:grid-cols-3 gap-6"&gt;</span>
+                  {/* Score Card */}
+<span class="cstat-no" title="statement not covered" >                  &lt;Card className="shadow-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;div className="text-center py-6"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;h3 className="text-lg font-medium text-slate-500 mb-4"&gt;综合健康评分&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;div className="relative inline-flex items-center justify-center"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                         &lt;Progress </span>
+<span class="cstat-no" title="statement not covered" >                           type="circle" </span>
+<span class="cstat-no" title="statement not covered" >                           percent={healthScore} </span>
+<span class="cstat-no" title="statement not covered" >                           size={180} </span>
+<span class="cstat-no" title="statement not covered" >                           strokeColor={healthStatus.color} </span>
+<span class="cstat-no" title="statement not covered" >                           strokeWidth={12}</span>
+<span class="cstat-no" title="statement not covered" >                           format={(percent) =&gt; (</span>
+<span class="cstat-no" title="statement not covered" >                             &lt;div className="flex flex-col items-center"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                               &lt;span className="text-4xl font-bold text-slate-800"&gt;{percent}&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >                               &lt;span className="text-sm font-medium mt-1" style={{ color: healthStatus.color }}&gt;</span>
+<span class="cstat-no" title="statement not covered" >                                 {healthStatus.text}</span>
+<span class="cstat-no" title="statement not covered" >                               &lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >                             &lt;/div&gt;</span>
+                           )}
+<span class="cstat-no" title="statement not covered" >                         /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;div className="mt-6 flex justify-center gap-4"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;div className="text-center px-4 border-r border-border"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                           &lt;div className="text-xs text-slate-400"&gt;预测评分 (3天后)&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                           &lt;div className="font-bold text-warning"&gt;78&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;div className="text-center px-4"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                           &lt;div className="text-xs text-slate-400"&gt;健康度变化 (7天)&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                           &lt;div className="font-bold text-danger"&gt;-5%&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;/Card&gt;</span>
+&nbsp;
+                  {/* Deterioration Radar */}
+<span class="cstat-no" title="statement not covered" >                  &lt;Card title="系统劣化分析" className="shadow-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;ReactECharts option={radarOption} style={{ height: '300px' }} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;/Card&gt;</span>
+&nbsp;
+                  {/* GenAI Report */}
+<span class="cstat-no" title="statement not covered" >                  &lt;Card </span>
+<span class="cstat-no" title="statement not covered" >                    title={&lt;span className="flex items-center gap-2 text-primary"&gt;&lt;Bot size={18} /&gt; GenAI 健康报告&lt;/span&gt;} </span>
+<span class="cstat-no" title="statement not covered" >                    className="shadow-sm flex flex-col"</span>
+<span class="cstat-no" title="statement not covered" >                    extra={</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;div className="flex gap-2"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;Button size="small" icon={&lt;Download size={14} /&gt;} onClick={() =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >                          if (!reportSource) return;</span>
+<span class="cstat-no" title="statement not covered" >                          const blob = new Blob([reportSource], { type: 'text/markdown;charset=utf-8' });</span>
+<span class="cstat-no" title="statement not covered" >                          const url = URL.createObjectURL(blob);</span>
+<span class="cstat-no" title="statement not covered" >                          const link = document.createElement('a');</span>
+<span class="cstat-no" title="statement not covered" >                          link.href = url;</span>
+<span class="cstat-no" title="statement not covered" >                          link.download = `health-report-${currentDevice?.id ?? 'device'}.md`;</span>
+<span class="cstat-no" title="statement not covered" >                          link.click();</span>
+<span class="cstat-no" title="statement not covered" >                          URL.revokeObjectURL(url);</span>
+<span class="cstat-no" title="statement not covered" >                        }}&gt;导出 PDF&lt;/Button&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;Button size="small" onClick={handleGenerateReport} type="primary"&gt;重新生成&lt;/Button&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;/div&gt;</span>
+                    }
+                  &gt;
+<span class="cstat-no" title="statement not covered" >                    &lt;div className="bg-slate-50 rounded-lg p-4 min-h-[250px] text-sm leading-relaxed text-slate-700 font-medium"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      {reportSource ? (</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;StreamingMarkdown</span>
+<span class="cstat-no" title="statement not covered" >                          source={reportSource}</span>
+<span class="cstat-no" title="statement not covered" >                          speed={15}</span>
+<span class="cstat-no" title="statement not covered" >                          showSkip</span>
+<span class="cstat-no" title="statement not covered" >                          onAnchorClick={() =&gt; setActiveTab('monitoring')}</span>
+<span class="cstat-no" title="statement not covered" >                        /&gt;</span>
+                      ) : (
+<span class="cstat-no" title="statement not covered" >                        &lt;div className="flex flex-col items-center justify-center h-full text-slate-400 gap-2"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;Bot size={32} className="opacity-20" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;p&gt;点击“重新生成”分析传感器数据...&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
+                      )}
+<span class="cstat-no" title="statement not covered" >                    &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;/Card&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;/div&gt;</span>
+&nbsp;
+                {/* Trend Prediction */}
+<span class="cstat-no" title="statement not covered" >                &lt;Card title="健康趋势预测 (7天历史 + 3天预测)" className="shadow-sm"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                   &lt;ReactECharts option={trendOption} style={{ height: '300px' }} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;/Card&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
+            )
+<span class="cstat-no" title="statement not covered" >          },</span>
+<span class="cstat-no" title="statement not covered" >          {</span>
+<span class="cstat-no" title="statement not covered" >            key: 'tuning',</span>
+<span class="cstat-no" title="statement not covered" >            label: &lt;span className="flex items-center gap-2"&gt;&lt;Sliders size={16} /&gt; AI 自调优&lt;/span&gt;,</span>
+<span class="cstat-no" title="statement not covered" >            children: currentDevice ? (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;SelfTuningPanel device={currentDevice} /&gt;</span>
+            ) : (
+<span class="cstat-no" title="statement not covered" >              &lt;div className="text-slate-400 text-center py-12"&gt;请先选择设备&lt;/div&gt;</span>
+            ),
+<span class="cstat-no" title="statement not covered" >          },</span>
+<span class="cstat-no" title="statement not covered" >          {</span>
+<span class="cstat-no" title="statement not covered" >            key: 'monitoring',</span>
+<span class="cstat-no" title="statement not covered" >            label: &lt;span className="flex items-center gap-2"&gt;&lt;Gauge size={16} /&gt; 实时监控&lt;/span&gt;,</span>
+<span class="cstat-no" title="statement not covered" >            children: (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;div className="grid grid-cols-1 md:grid-cols-2 gap-6"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                 &lt;RealTimeChart</span>
+<span class="cstat-no" title="statement not covered" >                   title="主轴振动 (X轴)"</span>
+<span class="cstat-no" title="statement not covered" >                   data={vibrationData}</span>
+<span class="cstat-no" title="statement not covered" >                   color="#EF4444"</span>
+<span class="cstat-no" title="statement not covered" >                   unit="mm/s"</span>
+<span class="cstat-no" title="statement not covered" >                   thresholds={[</span>
+<span class="cstat-no" title="statement not covered" >                     { value: currentDevice?.thresholds?.vibrationMax ?? 4.5, label: 'ISO 振动阈值', color: '#EF4444' },</span>
+<span class="cstat-no" title="statement not covered" >                     { value: 3.0, label: '警戒值', color: '#F59E0B' },</span>
+<span class="cstat-no" title="statement not covered" >                   ]}</span>
+<span class="cstat-no" title="statement not covered" >                 /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                 &lt;RealTimeChart</span>
+<span class="cstat-no" title="statement not covered" >                   title="主轴温度"</span>
+<span class="cstat-no" title="statement not covered" >                   data={temperatureData}</span>
+<span class="cstat-no" title="statement not covered" >                   color="#F59E0B"</span>
+<span class="cstat-no" title="statement not covered" >                   unit="°C"</span>
+<span class="cstat-no" title="statement not covered" >                   thresholds={[</span>
+<span class="cstat-no" title="statement not covered" >                     { value: currentDevice?.thresholds?.temperatureMax ?? 85, label: '温度上限', color: '#EF4444' },</span>
+<span class="cstat-no" title="statement not covered" >                   ]}</span>
+<span class="cstat-no" title="statement not covered" >                 /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                 &lt;RealTimeChart</span>
+<span class="cstat-no" title="statement not covered" >                   title="电机电流负载"</span>
+<span class="cstat-no" title="statement not covered" >                   data={currentData}</span>
+<span class="cstat-no" title="statement not covered" >                   color="#2563EB"</span>
+<span class="cstat-no" title="statement not covered" >                   unit="A"</span>
+<span class="cstat-no" title="statement not covered" >                   thresholds={[</span>
+<span class="cstat-no" title="statement not covered" >                     { value: 30, label: '额定电流', color: '#F59E0B' },</span>
+<span class="cstat-no" title="statement not covered" >                   ]}</span>
+<span class="cstat-no" title="statement not covered" >                 /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                 &lt;RealTimeChart</span>
+<span class="cstat-no" title="statement not covered" >                   title="进给速度"</span>
+<span class="cstat-no" title="statement not covered" >                   data={vibrationData.map(v =&gt; v * 100)}</span>
+<span class="cstat-no" title="statement not covered" >                   color="#10B981"</span>
+<span class="cstat-no" title="statement not covered" >                   unit="mm/min"</span>
+<span class="cstat-no" title="statement not covered" >                 /&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
+            )
+<span class="cstat-no" title="statement not covered" >          },</span>
+<span class="cstat-no" title="statement not covered" >          {</span>
+<span class="cstat-no" title="statement not covered" >            key: 'bom',</span>
+<span class="cstat-no" title="statement not covered" >            label: &lt;span className="flex items-center gap-2"&gt;&lt;Box size={16} /&gt; 物料清单 (BOM)&lt;/span&gt;,</span>
+<span class="cstat-no" title="statement not covered" >            children: (</span>
+<span class="cstat-no" title="statement not covered" >              &lt;div className="space-y-4"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;div className="flex justify-between items-center"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;h3 className="text-lg font-bold text-slate-800"&gt;关键部件清单&lt;/h3&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;Button type="primary" ghost icon={&lt;Plus size={16} /&gt;}&gt;添加部件&lt;/Button&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;Table </span>
+<span class="cstat-no" title="statement not covered" >                  pagination={false}</span>
+<span class="cstat-no" title="statement not covered" >                  dataSource={[</span>
+<span class="cstat-no" title="statement not covered" >                    { key: '1', part: '主轴轴承', model: 'SKF-6004', spec: '20x42x12mm', stock: 5, status: 'normal' },</span>
+<span class="cstat-no" title="statement not covered" >                    { key: '2', part: '伺服电机', model: 'Fanuc A06B', spec: '2.5kW / 3000rpm', stock: 1, status: 'warning' },</span>
+<span class="cstat-no" title="statement not covered" >                    { key: '3', part: '导轨滑块', model: 'THK HSR25', spec: '标准精度 / 预紧', stock: 8, status: 'normal' },</span>
+<span class="cstat-no" title="statement not covered" >                    { key: '4', part: '冷却液泵', model: 'Grundfos MTR', spec: '3-stage / 25L/min', stock: 0, status: 'critical' },</span>
+<span class="cstat-no" title="statement not covered" >                  ]}</span>
+<span class="cstat-no" title="statement not covered" >                  columns={[</span>
+<span class="cstat-no" title="statement not covered" >                    { title: '部件名称', dataIndex: 'part', key: 'part', render: text =&gt; &lt;span className="font-medium"&gt;{text}&lt;/span&gt; },</span>
+<span class="cstat-no" title="statement not covered" >                    { title: '型号规格', dataIndex: 'model', key: 'model', render: (text, record: any) =&gt; (</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;div&gt;{text}&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;div className="text-xs text-slate-400"&gt;{record.spec}&lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;/div&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    )},</span>
+<span class="cstat-no" title="statement not covered" >                    { title: '实时库存', dataIndex: 'stock', key: 'stock', render: (stock, record: any) =&gt; (</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;Tag color={record.status === 'critical' ? 'red' : record.status === 'warning' ? 'orange' : 'green'}&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        {stock} 件</span>
+<span class="cstat-no" title="statement not covered" >                      &lt;/Tag&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    )},</span>
+<span class="cstat-no" title="statement not covered" >                    { title: '操作', key: 'action', render: () =&gt; &lt;Button type="link"&gt;详情&lt;/Button&gt; }</span>
+<span class="cstat-no" title="statement not covered" >                  ]}</span>
+<span class="cstat-no" title="statement not covered" >                  className="bg-white rounded-lg border border-slate-200 overflow-hidden"</span>
+<span class="cstat-no" title="statement not covered" >                /&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
+            )
+<span class="cstat-no" title="statement not covered" >          }</span>
+<span class="cstat-no" title="statement not covered" >        ]}</span>
+<span class="cstat-no" title="statement not covered" >      /&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;/div&gt;</span>
+  );
+<span class="cstat-no" title="statement not covered" >};</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >export default DeviceDetail;</span>
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-06-11T01:14:39.823Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

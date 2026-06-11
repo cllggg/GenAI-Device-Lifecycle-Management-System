@@ -10,12 +10,12 @@ import { genId } from '../utils/id';
 import { StoreContext } from './context';
 export { StoreContext };
 import { reducer, type State } from './reducer';
-import * as wom from './workOrderMachine';
 import * as ht from './hierarchyTree';
 import * as po from './purchaseOrder';
 import * as al from './activityLog';
 import { performLogin, performLogout } from './authActions';
 import { loadPersisted, persistLite, persistBulk } from './persistence';
+import { createWorkOrderActions } from './workOrderActions';
 import type {
   Device, WorkOrder, SparePart, KbDocument, QAEntry, WorkOrderActivity,
   AssetNode, AppSettings, ChatMessage, FeedbackEntry,
@@ -193,106 +193,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, [state.devices]);
 
-  const addWorkOrder = useCallback((order: Omit<WorkOrder, 'id' | 'createdTime'>) => {
-    const newOrder = wom.create(order, state.workOrders.length + 1);
-    dispatch({ type: 'SET', payload: { workOrders: [newOrder, ...state.workOrders] } });
-    return newOrder;
-  }, [state.workOrders]);
-
-  const updateWorkOrder = useCallback((id: string, patch: Partial<WorkOrder>) => {
-    dispatch({
-      type: 'SET',
-      payload: { workOrders: state.workOrders.map(w => w.id === id ? { ...w, ...patch } : w) },
-    });
-  }, [state.workOrders]);
-
   // P11-1: 仿真引擎专用, 直接更新设备列表 (含 healthScore/status)
   const setDevices = useCallback((next: Device[]) => {
     dispatch({ type: 'SET', payload: { devices: next } });
   }, []);
 
-  const assignWorkOrder = useCallback((id: string, assignee: string, operator?: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.assign(state.workOrders, id, assignee, operator) } });
-  }, [state.workOrders]);
-
-  const startWorkOrder = useCallback((id: string, operator?: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.start(state.workOrders, id, operator) } });
-  }, [state.workOrders]);
-
-  const submitVerifyWorkOrder = useCallback((id: string, payload: { resolution: string; partsUsed?: WorkOrder['partsUsed']; costActual?: number; operator?: string }) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.submitVerify(state.workOrders, id, payload) } });
-  }, [state.workOrders]);
-
-  const verifyWorkOrder = useCallback((id: string, payload: { verifier: string; note?: string; operator?: string }) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.verify(state.workOrders, id, payload) } });
-  }, [state.workOrders]);
-
-  const rejectVerifyWorkOrder = useCallback((id: string, payload: { verifier: string; note: string; operator?: string }) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.rejectVerify(state.workOrders, id, payload) } });
-  }, [state.workOrders]);
-
-  const cancelWorkOrder = useCallback((id: string, reason: string, operator?: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.cancel(state.workOrders, id, reason, operator) } });
-  }, [state.workOrders]);
-
-  // ====== P2-3 全链路联动方法实现 ======
-  const createWorkOrderFromAlert = useCallback((
-    alertKey: string,
-    payload: { type: WorkOrder['type']; priority: WorkOrder['priority']; description: string; creator: string },
-  ): WorkOrder | null => {
-    const { workOrders: next, newOrder } = wom.createFromAlert(state.workOrders, state.alerts, alertKey, payload);
-    if (!newOrder) return null;
-    if (next === state.workOrders) return newOrder; // 已存在
-    dispatch({ type: 'SET', payload: { workOrders: next } });
-    dispatch({
-      type: 'SET_ALERTS',
-      payload: state.alerts.map(a => a.key === alertKey ? { ...a, workOrderKey: newOrder.id } : a),
-    });
-    return newOrder;
-  }, [state.workOrders, state.alerts]);
-
-  const linkKbToWorkOrder = useCallback((workOrderId: string, kbKey: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.linkKb(state.workOrders, workOrderId, kbKey) } });
-  }, [state.workOrders]);
-
-  const unlinkKbFromWorkOrder = useCallback((workOrderId: string, kbKey: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.unlinkKb(state.workOrders, workOrderId, kbKey) } });
-  }, [state.workOrders]);
-
-  const reservePartForWorkOrder = useCallback((workOrderId: string, partKey: string, qty: number) => {
-    if (qty <= 0) return;
-    const part = state.parts.find(p => p.key === partKey);
-    if (!part) return;
-    const unitPriceNum = Number(String(part.price).replace(/[^\d.]/g, '')) || 0;
-    dispatch({
-      type: 'SET',
-      payload: {
-        workOrders: wom.reservePart(
-          state.workOrders,
-          workOrderId,
-          { partKey, partName: part.partName, qty, unitPrice: unitPriceNum },
-        ),
-      },
-    });
-  }, [state.workOrders, state.parts]);
-
-  const unreservePartForWorkOrder = useCallback((workOrderId: string, partKey: string) => {
-    dispatch({ type: 'SET', payload: { workOrders: wom.unreservePart(state.workOrders, workOrderId, partKey) } });
-  }, [state.workOrders]);
-
-  // ====== P4-2 协同工单：追加活动 & 设置进度 ======
-  const appendWorkOrderActivity = useCallback((workOrderId: string, activity: Omit<WorkOrderActivity, 'id' | 'time'> & { time?: string }) => {
-    const { list, activity: created } = wom.addActivity(state.workOrders, workOrderId, activity);
-    if (list === state.workOrders) return null; // 工单不存在
-    dispatch({ type: 'SET', payload: { workOrders: list } });
-    return created;
-  }, [state.workOrders]);
-
-  const setWorkOrderProgress = useCallback((workOrderId: string, progress: number, actor: string, note?: string) => {
-    const next = wom.setProgress(state.workOrders, workOrderId, progress, actor, note);
-    if (next === state.workOrders) return;
-    dispatch({ type: 'SET', payload: { workOrders: next } });
-  }, [state.workOrders]);
+  // ====== workOrder actions (13 个, 统一由工厂生成) ======
+  const {
+    addWorkOrder, updateWorkOrder,
+    assignWorkOrder, startWorkOrder,
+    submitVerifyWorkOrder, verifyWorkOrder, rejectVerifyWorkOrder, cancelWorkOrder,
+    createWorkOrderFromAlert,
+    linkKbToWorkOrder, unlinkKbFromWorkOrder,
+    reservePartForWorkOrder, unreservePartForWorkOrder,
+    appendWorkOrderActivity, setWorkOrderProgress,
+  } = useMemo(
+    () => createWorkOrderActions({
+      workOrders: state.workOrders,
+      alerts: state.alerts,
+      parts: state.parts,
+      dispatch,
+    }),
+    [state.workOrders, state.alerts, state.parts, dispatch],
+  );
 
   const setPartPurchase = useCallback((key: string, status: PurchaseStatus) => {
     dispatch({ type: 'SET', payload: { parts: po.setStatus(state.parts, key, status) } });
