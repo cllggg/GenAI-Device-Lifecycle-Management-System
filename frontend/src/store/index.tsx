@@ -6,7 +6,6 @@
  * - 提供细分 setter Hooks，便于组件按需订阅，避免无谓 re-render
  */
 import React, { useEffect, useReducer, useMemo, useCallback } from 'react';
-import { idbGet, idbSet } from '../utils/idb';
 import { genId } from '../utils/id';
 import { StoreContext } from './context';
 export { StoreContext };
@@ -16,9 +15,10 @@ import * as ht from './hierarchyTree';
 import * as po from './purchaseOrder';
 import * as al from './activityLog';
 import { performLogin, performLogout } from './authActions';
+import { loadPersisted, persistLite, persistBulk } from './persistence';
 import type {
   Device, WorkOrder, SparePart, KbDocument, QAEntry, WorkOrderActivity,
-  AssetNode, AppSettings, AuthUser, ChatMessage, FeedbackEntry,
+  AssetNode, AppSettings, ChatMessage, FeedbackEntry,
   AlertItem, PurchaseStatus, QAStatus,
 } from '../types';
 import {
@@ -26,7 +26,6 @@ import {
   SEED_HIERARCHY, SEED_SETTINGS, SEED_FEEDBACK,
   SEED_LINE_STATS, SEED_ALERTS,
 } from '../mocks';
-import { authStore } from '../service';
 
 // re-export 给外部使用 (兼容旧 import)
 export type { State, Action, PersistShape } from './reducer';
@@ -47,64 +46,9 @@ const initialState: State = {
 };
 
 // ====== P7-4 持久化策略 ======
-// 大对象 (devices/workOrders/parts/documents/qa/hierarchy/feedback) → IndexedDB
-// 小对象 (settings/auth) → localStorage (同步读取, 首屏快)
-// 状态字段 (alerts/lineStats/chatMessages) → 不持久化, 每次重置
-
-const IDB_KEY = 'genai-elm:state-bulk';     // IndexedDB 内的主键
-const LS_KEY = 'genai-elm:state-lite';      // localStorage 内的小数据 (settings)
-
-interface LiteState {
-  settings: AppSettings;
-}
-
-/** auth 不再进 LS_KEY, 由 service/authStore 单独持久化 (含 token) */
-function pickLite(state: State): LiteState {
-  return { settings: state.settings };
-}
-
-function pickBulk(state: State): Partial<State> {
-  return {
-    devices: state.devices,
-    workOrders: state.workOrders,
-    parts: state.parts,
-    documents: state.documents,
-    qa: state.qa,
-    hierarchy: state.hierarchy,
-    feedback: state.feedback,
-  };
-}
-
-/** 加载: localStorage(快) + IndexedDB(可能慢) 并行 */
-async function loadPersisted(initial: State): Promise<State> {
-  // 1. 先同步读 localStorage (settings)
-  let lite: LiteState | null = null;
-  try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) lite = JSON.parse(raw);
-  } catch { /* ignore */ }
-
-  // 2. 异步读 IndexedDB (大对象)
-  let bulk: Partial<State> | null = null;
-  try {
-    const idbRaw = await idbGet<Partial<State>>(IDB_KEY);
-    if (idbRaw) bulk = idbRaw;
-  } catch { /* ignore */ }
-
-  // 3. auth 由 service/authStore 单独管理, 这里只读 user
-  let authUser: AuthUser | null = null;
-  try {
-    const stored = authStore.read();
-    if (stored && stored.expiresAt > Date.now()) authUser = stored.user;
-  } catch { /* ignore */ }
-
-  return {
-    ...initial,
-    ...(lite || {}),
-    ...(bulk || {}),
-    auth: authUser,
-  };
-}
+// 已抽到 ./persistence.ts: loadPersisted / persistLite / persistBulk / clearPersisted
+// 大对象 → IndexedDB, 小对象 (settings) → localStorage, auth → service/authStore
+// Provider 在此只负责触发时序 (mount 时 load, 业务字段变更时 save)
 
 export interface StoreApi {
   state: State;
@@ -220,14 +164,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // P7-4: 分离持久化 - settings 走 localStorage (同步), 业务对象走 IndexedDB (异步)
   // 注: auth 由 service/authStore 单独管理, 不再写入这里
   useEffect(() => {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify(pickLite(state)));
-    } catch { /* quota */ }
+    persistLite(state);
   }, [state.settings, state]);
 
   useEffect(() => {
     if (!hydrated) return; // 首次挂载前不写, 避免覆盖 IDB
-    idbSet(IDB_KEY, pickBulk(state)).catch(() => { /* swallow */ });
+    void persistBulk(state);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 显式列举各业务字段, state 整体变化过于频繁
   }, [state.devices, state.workOrders, state.parts, state.documents, state.qa,
       state.hierarchy, state.feedback, hydrated]);
