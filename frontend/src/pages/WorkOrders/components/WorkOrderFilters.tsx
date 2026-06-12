@@ -2,11 +2,7 @@ import React from 'react';
 import { Input, Select, Tag, Space } from 'antd';
 import { Filter } from 'lucide-react';
 import type { WorkOrderStatus } from '../../../types';
-
-const STATUS_LABELS: Record<WorkOrderStatus, string> = {
-  pending: '待派工', assigned: '已派工', in_progress: '进行中',
-  verified: '待验收', closed: '已关闭', cancelled: '已取消',
-};
+import { STATUS_LABELS } from './labels';
 
 interface WorkOrderFiltersProps {
   searchText: string;
