@@ -10,7 +10,6 @@ import {
   HeartPulse,
   Sparkles,
   ChevronDown,
-  ChevronRight,
   LineChart,
   Timer,
   Factory,
@@ -30,89 +29,82 @@ import {
   Monitor,
   BarChart3,
   ListChecks,
-  Wrench
+  Wrench,
+  Sun,
+  Moon,
+  Hand,
+  X,
+  Video,
+  Network,
 } from 'lucide-react';
-import { Avatar, Badge, Button, Input, Tooltip, Dropdown, message } from 'antd';
+import { Avatar, Badge, Button, Input, Tooltip, Dropdown, Drawer, message, Tag } from 'antd';
 import type { MenuProps } from 'antd';
 import clsx from 'clsx';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import ChatInterface from '../components/ChatInterface';
-import { useAuth, useStore } from '../store';
-
-interface MenuItem {
-  key: string;
-  label: string;
-  icon?: any;
-  path?: string;
-  children?: MenuItem[];
-}
-
-const SidebarItem = ({ item, activeKey, collapsed, onNavigate, level = 0, openKeys, onToggle }: any) => {
-  const hasChildren = item.children && item.children.length > 0;
-  const isOpen = openKeys.includes(item.key);
-  const isActive = activeKey === item.path || (hasChildren && item.children.some((c: any) => c.path === activeKey));
-
-  return (
-    <>
-      <div
-        onClick={() => hasChildren ? onToggle(item.key) : onNavigate(item.path)}
-        className={clsx(
-          "flex items-center gap-3 px-4 py-3 cursor-pointer transition-all duration-200 rounded-lg mx-2 mb-1",
-          isActive && !hasChildren ? "bg-primary/10 text-primary font-medium" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900",
-          level > 0 && "pl-10"
-        )}
-      >
-        {item.icon && <item.icon size={20} />}
-        {!collapsed && (
-          <>
-            <span className="flex-1 text-sm whitespace-nowrap">{item.label}</span>
-            {hasChildren && (
-              isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />
-            )}
-          </>
-        )}
-        {collapsed && isActive && !hasChildren && (
-          <div className="absolute right-2 w-1.5 h-1.5 rounded-full bg-primary" />
-        )}
-      </div>
-      
-      {/* Submenu */}
-      <AnimatePresence>
-        {!collapsed && hasChildren && isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
-            {item.children.map((child: any) => (
-              <SidebarItem 
-                key={child.key} 
-                item={child} 
-                activeKey={activeKey} 
-                collapsed={collapsed} 
-                onNavigate={onNavigate}
-                level={level + 1}
-                openKeys={openKeys}
-                onToggle={onToggle}
-              />
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
-  );
-};
+import DemoScript from '../components/DemoScript';
+import KeyboardAudit from '../components/KeyboardAudit';
+import { useStore, useSettings } from '../store/selectors';
+import { useAuth } from '../hooks/useAuth';
+import { ROLE_LABELS, ROLE_COLORS } from '../auth/permissions';
+import { useResponsive } from '../hooks/useResponsive';
+import { SidebarItem, type MenuItem } from './components/SidebarItem';
+import { ShortcutHint } from './components/ShortcutHint';
 
 const MainLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [openKeys, setOpenKeys] = useState<string[]>(['process', 'lcm', 'health', 'aiops']); // Default expand all
   const [isKiosk, setIsKiosk] = useState(false); // 车间大屏模式
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const auth = useAuth();
-  const { logout } = useStore();
+  const { user, logout } = useAuth();
+  const settings = useSettings();
+  const { updateSettings } = useStore();
+  const { isMobile, isTablet, isTouch } = useResponsive();
+
+  // 触控模式：自动根据设备类型和用户偏好启用
+  const touchMode = settings.touchMode || isTouch;
+
+  const toggleTheme = () => {
+    updateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' });
+    message.success(settings.theme === 'dark' ? '已切换到亮色模式' : '已切换到深色模式', 1);
+  };
+
+  const toggleTouchMode = () => {
+    updateSettings({ touchMode: !settings.touchMode });
+    message.success(
+      !settings.touchMode ? '🖐️ 已开启触控模式，按钮和菜单放大至 48px' : '已关闭触控模式',
+      2
+    );
+  };
+
+  // 应用触控模式 class：放大所有按钮/菜单 hit area 至 48px
+  useEffect(() => {
+    if (touchMode) {
+      document.body.classList.add('touch-mode');
+    } else {
+      document.body.classList.remove('touch-mode');
+    }
+    return () => document.body.classList.remove('touch-mode');
+  }, [touchMode]);
+
+  // 移动端：路由变化后自动关闭侧边抽屉
+  useEffect(() => {
+    if (isMobile) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 路由切换时主动同步 UI, 避免级联
+      setMobileDrawerOpen(false);
+    }
+  }, [location.pathname, isMobile]);
+
+  // 平板：默认折叠侧边栏
+  useEffect(() => {
+    if (isTablet) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 断点切换时一次性同步折叠状态
+      setCollapsed(true);
+    }
+  }, [isTablet]);
 
   // 车间大屏：每 60 秒自动刷新页面
   useEffect(() => {
@@ -135,6 +127,21 @@ const MainLayout: React.FC = () => {
     }
   }, [isKiosk]);
 
+  // 车间大屏：Esc 键退出
+  useEffect(() => {
+    if (!isKiosk) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (document.exitFullscreen && document.fullscreenElement) {
+          document.exitFullscreen().catch(() => { /* 忽略 */ });
+        }
+        setIsKiosk(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isKiosk]);
+
   const toggleKiosk = () => {
     if (!isKiosk) {
       // 进入大屏：请求浏览器全屏
@@ -150,6 +157,20 @@ const MainLayout: React.FC = () => {
   };
 
   const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'profile-info',
+      label: (
+        <div className="px-1 py-2 min-w-[200px]">
+          <div className="font-medium text-slate-800">{user?.name}</div>
+          <div className="text-xs text-slate-500 mb-1">@{user?.username}</div>
+          <Tag color={ROLE_COLORS[user?.role || 'viewer']}>
+            {ROLE_LABELS[user?.role || 'viewer']}
+          </Tag>
+        </div>
+      ),
+      type: 'group',
+    },
+    { type: 'divider' },
     {
       key: 'profile',
       label: '个人资料',
@@ -198,6 +219,7 @@ const MainLayout: React.FC = () => {
       children: [
         { key: 'dashboard', label: '实时监控看板', path: '/dashboard', icon: LayoutDashboard },
         { key: 'cycle-time', label: '生产节拍分析', path: '/cycle-time', icon: Timer },
+        { key: 'oee', label: 'OEE 智能分析', path: '/oee', icon: Factory },
       ]
     },
     {
@@ -229,6 +251,8 @@ const MainLayout: React.FC = () => {
         { key: 'maintenance-schedule', label: '维护计划时间线', path: '/maintenance-schedule', icon: CalendarDays },
         { key: 'spare-parts', label: '备件需求预测', path: '/spare-parts', icon: PackageSearch },
         { key: 'knowledge', label: '智脑知识库', path: '/knowledge-base', icon: Library },
+        { key: 'remote-assist', label: 'AR 远程协助', path: '/remote-assist', icon: Video },
+        { key: 'knowledge-graph', label: '运维知识图谱', path: '/knowledge-graph', icon: Network },
       ]
     },
     { key: 'settings', label: '系统设置', path: '/settings', icon: Settings },
@@ -259,104 +283,212 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      {/* Sidebar */}
-      <motion.aside 
-        initial={false}
-        animate={{ width: collapsed ? 80 : 260 }}
-        className="h-full bg-surface border-r border-border flex flex-col z-20 shadow-sm relative"
-      >
-        <div className="h-16 flex items-center justify-center border-b border-border">
-          <div className="flex items-center gap-2 font-bold text-xl text-primary">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white">
-              G
+      {/* Skip to main content (可达性: 键盘用户跳过导航) */}
+      <a href="#main-content" className="skip-link">
+        跳到主要内容
+      </a>
+
+      {/* Sidebar (desktop & tablet) */}
+      {!isMobile && (
+        <motion.aside
+          initial={false}
+          animate={{ width: collapsed ? 80 : 260 }}
+          className="h-full bg-surface border-r border-border flex flex-col z-20 shadow-sm relative"
+          aria-label="主导航"
+        >
+          <div className="h-16 flex items-center justify-center border-b border-border">
+            <div className="flex items-center gap-2 font-bold text-xl text-primary">
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white" aria-hidden="true">
+                G
+              </div>
+              {!collapsed && <span className="truncate">GenAI ELM</span>}
             </div>
-            {!collapsed && <span className="truncate">GenAI ELM</span>}
           </div>
-        </div>
 
-        <div className="flex-1 py-4 overflow-y-auto custom-scrollbar">
-          {menuStructure.map((item) => (
-            <SidebarItem
-              key={item.key}
-              item={item}
-              activeKey={activeKey}
-              collapsed={collapsed}
-              onNavigate={(path: string) => navigate(path)}
-              openKeys={openKeys}
-              onToggle={handleToggle}
-            />
-          ))}
-        </div>
+          <nav className="flex-1 py-4 overflow-y-auto custom-scrollbar" aria-label="主菜单">
+            {menuStructure.map((item) => (
+              <SidebarItem
+                key={item.key}
+                item={item}
+                activeKey={activeKey}
+                collapsed={collapsed}
+                onNavigate={(path: string) => navigate(path)}
+                openKeys={openKeys}
+                onToggle={handleToggle}
+              />
+            ))}
+          </nav>
 
-        <div className="p-4 border-t border-border">
-          <div 
-            className="flex items-center justify-center p-2 rounded-lg hover:bg-slate-100 cursor-pointer text-slate-500"
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <Menu size={20} />
+          <div className="p-4 border-t border-border">
+            <div
+              className="flex items-center justify-center p-2 rounded-lg hover:bg-slate-100 cursor-pointer text-slate-500"
+              onClick={() => setCollapsed(!collapsed)}
+              role="button"
+              tabIndex={0}
+              aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setCollapsed(!collapsed);
+                }
+              }}
+            >
+              <Menu size={20} aria-hidden="true" />
+            </div>
           </div>
-        </div>
-      </motion.aside>
+        </motion.aside>
+      )}
+
+      {/* Mobile Drawer */}
+      {isMobile && (
+        <Drawer
+          placement="left"
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          closable={false}
+          styles={{ body: { padding: 0 }, wrapper: { width: 280 } }}
+          aria-label="移动端主导航"
+          title={
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 font-bold text-lg text-primary">
+                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white" aria-hidden="true">G</div>
+                <span>GenAI ELM</span>
+              </div>
+              <Button type="text" icon={<X size={18} aria-hidden="true" />} aria-label="关闭菜单" onClick={() => setMobileDrawerOpen(false)} />
+            </div>
+          }
+        >
+          <nav className="py-2 overflow-y-auto custom-scrollbar h-full" aria-label="移动端主菜单">
+            {menuStructure.map((item) => (
+              <SidebarItem
+                key={item.key}
+                item={item}
+                activeKey={activeKey}
+                collapsed={false}
+                onNavigate={(path: string) => navigate(path)}
+                openKeys={openKeys}
+                onToggle={handleToggle}
+              />
+            ))}
+          </nav>
+        </Drawer>
+      )}
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
-        <header className="h-16 px-6 glass flex items-center justify-between sticky top-0 z-10 border-b border-white/20">
-          <div className="flex items-center gap-4">
-            <h2 className="text-xl font-semibold text-slate-800">
+        <header className="h-16 px-4 md:px-6 glass flex items-center justify-between sticky top-0 z-10 border-b border-white/20" role="banner">
+          <div className="flex items-center gap-2 md:gap-4 min-w-0">
+            {isMobile && (
+              <Button
+                type="text"
+                icon={<Menu size={20} aria-hidden="true" />}
+                onClick={() => setMobileDrawerOpen(true)}
+                className="flex-shrink-0"
+                aria-label="打开菜单"
+              />
+            )}
+            <h1 className="text-lg md:text-xl font-semibold text-slate-800 truncate">
               {getPageTitle()}
-            </h2>
+            </h1>
+            {isMobile && (
+              <Tag color="blue" className="flex-shrink-0">移动</Tag>
+            )}
+            {isTablet && (
+              <Tag color="cyan" className="flex-shrink-0">平板</Tag>
+            )}
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2 md:gap-6">
             <div className="relative hidden md:block w-64">
-              <Input 
-                prefix={<Search size={16} className="text-slate-400" />} 
-                placeholder="搜索设备、工单..." 
+              <Input
+                prefix={<Search size={16} className="text-slate-400" aria-hidden="true" />}
+                placeholder="搜索设备、工单..."
+                aria-label="全局搜索"
                 className="rounded-full bg-slate-100 border-transparent hover:bg-white focus:bg-white"
               />
             </div>
-            
-            <div className="flex items-center gap-4">
-              <Tooltip title={isKiosk ? '退出车间大屏 (Esc)' : '进入车间大屏（全屏 + 大字体 + 自动刷新）'}>
+
+            <div className="flex items-center gap-1 md:gap-4">
+              <ShortcutHint />
+              <Tooltip title={touchMode ? '关闭触控模式' : '开启触控模式（按钮和菜单放大至 48px）'}>
                 <Button
-                  type={isKiosk ? 'primary' : 'text'}
-                  icon={isKiosk ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-                  onClick={toggleKiosk}
-                  className={isKiosk ? 'animate-pulse' : ''}
-                >
-                  {isKiosk ? '退出大屏' : '车间大屏'}
-                </Button>
+                  type={touchMode ? 'primary' : 'text'}
+                  icon={<Hand size={18} aria-hidden="true" />}
+                  onClick={toggleTouchMode}
+                  aria-label={touchMode ? '关闭触控模式' : '开启触控模式'}
+                  aria-pressed={touchMode}
+                />
               </Tooltip>
+              <Tooltip title={settings.theme === 'dark' ? '切换到亮色模式' : '切换到深色模式'}>
+                <Button
+                  type="text"
+                  icon={settings.theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+                  onClick={toggleTheme}
+                  aria-label={settings.theme === 'dark' ? '切换到亮色模式' : '切换到深色模式'}
+                />
+              </Tooltip>
+              {!isMobile && (
+                <Tooltip title={isKiosk ? '退出车间大屏 (Esc)' : '进入车间大屏（全屏 + 大字体 + 自动刷新）'}>
+                  <Button
+                    type={isKiosk ? 'primary' : 'text'}
+                    icon={isKiosk ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
+                    onClick={toggleKiosk}
+                    className={isKiosk ? 'animate-pulse' : ''}
+                    aria-label={isKiosk ? '退出车间大屏' : '进入车间大屏'}
+                    aria-pressed={isKiosk}
+                  >
+                    {isKiosk ? '退出大屏' : '车间大屏'}
+                  </Button>
+                </Tooltip>
+              )}
               {isKiosk && (
-                <span className="text-xs text-blue-600 flex items-center gap-1">
-                  <RefreshCw size={12} className="animate-spin" />
+                <span className="text-xs text-blue-600 flex items-center gap-1" aria-live="polite">
+                  <RefreshCw size={12} className="animate-spin" aria-hidden="true" />
                   60秒自动刷新
                 </span>
               )}
               <Tooltip title="通知中心">
                 <Badge count={3} size="small" className="cursor-pointer">
-                  <Bell size={20} className="text-slate-500 hover:text-slate-800" />
+                  <button
+                    type="button"
+                    className="bg-transparent border-0 p-0 cursor-pointer"
+                    aria-label="通知中心，3 条未读"
+                  >
+                    <Bell size={20} className="text-slate-500 hover:text-slate-800" aria-hidden="true" />
+                  </button>
                 </Badge>
               </Tooltip>
-              
-              <div className="h-8 w-px bg-slate-200 mx-2" />
-              
+              <DemoScript />
+
+              <div className="h-8 w-px bg-slate-200 mx-2 hidden md:block" aria-hidden="true" />
+
               <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" arrow>
-                <div className="flex items-center gap-3 cursor-pointer p-1 hover:bg-slate-100 rounded-lg transition-colors">
+                <div
+                  className="flex items-center gap-2 md:gap-3 cursor-pointer p-1 hover:bg-slate-100 rounded-lg transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="用户菜单"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      (e.currentTarget as HTMLDivElement).click();
+                    }
+                  }}
+                >
                   <Avatar
                     style={{ background: 'linear-gradient(135deg,#6366f1,#a855f7)', verticalAlign: 'middle' }}
-                    icon={<User size={16} />}
+                    icon={<User size={16} aria-hidden="true" />}
                   >
-                    {auth?.name?.[0] ?? 'U'}
+                    {user?.name?.[0] ?? 'U'}
                   </Avatar>
                   <div className="hidden md:block">
-                    <p className="text-sm font-medium text-slate-700 leading-tight">{auth?.name ?? '访客'}</p>
+                    <p className="text-sm font-medium text-slate-700 leading-tight">{user?.name ?? '访客'}</p>
                     <p className="text-[10px] text-slate-500">
-                      {auth?.role === 'admin' ? '系统管理员' : auth?.role === 'engineer' ? '运维工程师' : '未登录'}
+                      {user?.role === 'admin' ? '系统管理员' : user?.role === 'engineer' ? '运维工程师' : '未登录'}
                     </p>
                   </div>
-                  <ChevronDown size={14} className="text-slate-400" />
+                  <ChevronDown size={14} className="text-slate-400 hidden md:block" aria-hidden="true" />
                 </div>
               </Dropdown>
             </div>
@@ -364,40 +496,56 @@ const MainLayout: React.FC = () => {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6 relative">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={clsx(
+            "flex-1 overflow-y-auto relative focus:outline-none",
+            isMobile ? "p-3" : "p-6"
+          )}
+          aria-label={getPageTitle()}
+        >
           <div className="max-w-[100rem] mx-auto h-full">
             <Outlet />
           </div>
         </main>
       </div>
 
-      {/* GenAI Chat Trigger - Floating Action Button */}
-      <div className="fixed bottom-8 right-8 z-50">
+      {/* GenAI Chat Trigger - Floating Action Button (锚点, 其他 dev 浮窗在它上方堆叠) */}
+      <div className="fixed bottom-4 right-4 z-50">
         <Tooltip title="Ask GenAI Assistant" placement="left">
-          <motion.button 
+          <motion.button
             onClick={() => setIsChatOpen(true)}
-            animate={{ 
+            animate={{
               boxShadow: ["0 10px 15px -3px rgba(37, 99, 235, 0.3)", "0 20px 25px -5px rgba(37, 99, 235, 0.5)", "0 10px 15px -3px rgba(37, 99, 235, 0.3)"],
               scale: [1, 1.05, 1]
             }}
-            transition={{ 
+            transition={{
               duration: 3,
               repeat: Infinity,
               ease: "easeInOut"
             }}
-            className="w-14 h-14 bg-primary hover:bg-primary-dark text-white rounded-full shadow-lg flex items-center justify-center transition-all transform active:scale-95 group relative overflow-hidden"
+            className={clsx(
+              "bg-primary hover:bg-primary-dark text-white rounded-full shadow-lg flex items-center justify-center transition-all transform active:scale-95 group relative overflow-hidden",
+              isMobile ? "w-12 h-12" : "w-14 h-14"
+            )}
+            aria-label="打开 AI 智脑助手"
           >
-            <div className="absolute inset-0 bg-gradient-to-tr from-primary via-blue-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <Sparkles size={28} className="relative z-10" />
-            <span className="absolute top-0 right-0 -mt-1 -mr-1 flex h-3 w-3 z-20">
+            <div className="absolute inset-0 bg-gradient-to-tr from-primary via-blue-500 to-purple-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" aria-hidden="true" />
+            <Sparkles size={isMobile ? 22 : 28} className="relative z-10" aria-hidden="true" />
+            <span className="absolute top-0 right-0 -mt-1 -mr-1 flex h-3 w-3 z-20" aria-hidden="true">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-sky-500"></span>
             </span>
+            <span className="sr-only">AI 智脑助手</span>
           </motion.button>
         </Tooltip>
       </div>
 
       <ChatInterface isOpen={isChatOpen} onClose={() => setIsChatOpen(false)} />
+
+      {/* 键盘可达性审计面板 (P6-5 调试用, 仅 DEV 环境挂载) */}
+      {import.meta.env.DEV && <KeyboardAudit />}
     </div>
   );
 };
