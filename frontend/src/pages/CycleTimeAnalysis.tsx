@@ -3,7 +3,8 @@ import { Card, Button, Statistic, Alert, Drawer, Timeline, Tag } from 'antd';
 import { TrendingUp, TrendingDown, AlertTriangle, Sparkles, History, ChevronRight, Activity } from 'lucide-react';
 import ReactECharts from 'echarts-for-react';
 import { useStreamingText } from '../hooks/useStreamingText';
-import { useDevices } from '../store';
+import StreamingMarkdown from '../components/StreamingMarkdown';
+import { useDevices } from '../store/selectors';
 import { useNavigate } from 'react-router-dom';
 
 const CycleTimeAnalysis: React.FC = () => {
@@ -15,6 +16,7 @@ const CycleTimeAnalysis: React.FC = () => {
 
   useEffect(() => {
     if (!isDrawerOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 故意: 关闭抽屉时清空流式源
       setAiReportSource('');
     }
   }, [isDrawerOpen]);
@@ -25,6 +27,9 @@ const CycleTimeAnalysis: React.FC = () => {
     ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / devices.length)
     : 0;
 
+  // 预生成一段随机抖动 (useMemo 体内不能调用 Math.random)
+  const [jitter] = useState<number[]>(() => Array.from({ length: 24 }, () => Math.random()));
+
   // 动态节拍数据：基于设备健康评分模拟
   const cycleTimeData = useMemo(() => {
     const base = 48 + Math.max(0, (100 - avgHealth) * 0.15);
@@ -34,10 +39,10 @@ const CycleTimeAnalysis: React.FC = () => {
     const anomalyHour = warningDevices.length > 0 ? 2 : -1; // 10:00
     return hours.map((h, i) => ({
       hour: h,
-      actual: i === anomalyHour ? target + 15 + Math.random() * 5 : base + (Math.random() - 0.5) * 6,
+      actual: i === anomalyHour ? target + 15 + jitter[i] * 5 : base + (jitter[i] - 0.5) * 6,
       target,
     }));
-  }, [avgHealth, warningDevices.length]);
+  }, [avgHealth, warningDevices.length, jitter]);
 
   const option = {
     tooltip: { trigger: 'axis' },
@@ -49,7 +54,7 @@ const CycleTimeAnalysis: React.FC = () => {
         type: 'bar',
         data: cycleTimeData.map(d => +d.actual.toFixed(1)),
         itemStyle: {
-          color: (params: any) => params.value > 60 ? '#F59E0B' : '#2563EB',
+          color: (params: { value: number }) => params.value > 60 ? '#F59E0B' : '#2563EB',
         },
       },
       {
@@ -190,13 +195,15 @@ const CycleTimeAnalysis: React.FC = () => {
 
           <div className="prose prose-sm max-w-none">
             {streaming.isStreaming && (
-              <div className="flex items-center gap-2 text-slate-400 italic">
+              <div className="flex items-center gap-2 text-slate-400 italic mb-3">
                 <Sparkles size={16} className="animate-spin" /> 正在深度分析传感器波形与操作日志...
               </div>
             )}
-            <div className="whitespace-pre-wrap leading-relaxed text-slate-700">
-              {streaming.text}
-            </div>
+            <StreamingMarkdown
+              source={aiReportSource}
+              speed={20}
+              showSkip
+            />
           </div>
 
           {!streaming.isStreaming && streaming.text && (

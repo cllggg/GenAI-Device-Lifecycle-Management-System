@@ -1,39 +1,50 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Send, 
-  X, 
-  Bot, 
-  User, 
-  ThumbsUp, 
-  ThumbsDown, 
-  FileText, 
+import {
+  Send,
+  X,
+  Bot,
+  User,
+  ThumbsUp,
+  ThumbsDown,
+  FileText,
   Loader2,
   Sparkles,
-  Zap,
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
   Cpu,
-  Wrench
+  ListChecks,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import clsx from 'clsx';
 import { Input, Tag } from 'antd';
-import { useStore } from '../store';
-import { useDevices, useAlerts, useWorkOrders, useParts } from '../store';
+import { useStore } from '../store/selectors';
+import { useDevices, useAlerts, useWorkOrders, useParts } from '../store/selectors';
+import { runAgent, type AgentPlan, type AgentStep } from '../copilot/engine';
+import { findSimilar, cacheResult } from '../copilot/cache';
+import { recordCopilotEvent } from '../copilot/events';
+import { toolImplementations } from '../copilot/tools';
+import { CATEGORY_LABELS, CATEGORY_COLORS } from '../copilot/knowledge';
+import { useCopilot } from '../hooks/useCopilot';
+import type { CopilotChatResponse } from '../service/copilotApi';
+import type { ChatTurn } from '../copilot/types';
+import type { Citation } from '../copilot/types';
+import StreamingMarkdown from './StreamingMarkdown';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
+  /** 完整答案 (流式阶段使用, content 在流式完成后与 fullSource 一致) */
+  fullSource?: string;
   timestamp: Date;
   isStreaming?: boolean;
   citations?: Citation[];
   feedback?: 'positive' | 'negative' | null;
-}
-
-interface Citation {
-  id: string;
-  title: string;
-  page?: string;
-  text?: string;
+  /** Agent 推理计划 (用于展开工具调用链) */
+  agentPlan?: AgentPlan;
+  /** 当前展开的步骤索引 */
+  currentStep?: number;
 }
 
 interface ChatInterfaceProps {
@@ -46,7 +57,7 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
     {
       id: '1',
       role: 'assistant',
-      content: '你好！我是你的 GenAI 维保助手，已连接车间实时数据。',
+      content: '你好!我是你的 GenAI 维保助手,已连接车间实时数据 + 知识库 + 7 个工具,试试问我"车间整体健康度"或"怎么换主轴轴承"',
       timestamp: new Date(),
     }
   ]);
@@ -58,9 +69,11 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
   const [feedbackText, setFeedbackText] = useState('');
 
   const [isSuccessFeedback, setIsSuccessFeedback] = useState<string | null>(null);
+  const [expandedPlanMsgId, setExpandedPlanMsgId] = useState<string | null>(null);
 
   // 通过 useStore 引用稳定访问，避免 destructuring 警告
   const storeRef = useRef<ReturnType<typeof useStore> | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- latest-ref pattern
   storeRef.current = useStore();
 
   // 接入真实设备数据上下文
@@ -69,95 +82,41 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
   const workOrders = useWorkOrders();
   const parts = useParts();
 
-  // 上下文摘要
-  const contextSummary = React.useMemo(() => {
-    const total = devices.length;
-    const running = devices.filter(d => d.status === 'running').length;
-    const warning = devices.filter(d => d.status === 'warning').length;
-    const stopped = devices.filter(d => d.status === 'stopped').length;
-    const avgHealth = total ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / total) : 0;
-    const criticalAlerts = alerts.filter(a => a.level === 'critical').length;
-    const openWOs = workOrders.filter(w => w.status !== 'completed').length;
-    const lowStock = parts.filter(p => p.stock < 5).length;
-    return { total, running, warning, stopped, avgHealth, criticalAlerts, openWOs, lowStock };
-  }, [devices, alerts, workOrders, parts]);
-
-  // 上下文感知的智能回复生成器
-  const generateSmartReply = (query: string): { content: string; citations: Citation[] } => {
-    const q = query.toLowerCase();
-    // 1. 设备健康度相关
-    if (q.includes('健康') || q.includes('评分') || q.includes('健康度') || q.includes('整体')) {
-      const worstDevice = devices.slice().sort((a, b) => a.healthScore - b.healthScore)[0];
-      return {
-        content: `📊 **车间整体健康度报告**\n\n当前 ${contextSummary.total} 台设备中：\n- ✅ 运行中：${contextSummary.running} 台\n- ⚠️ 警告：${contextSummary.warning} 台\n- 🛑 停机：${contextSummary.stopped} 台\n- **平均健康分：${contextSummary.avgHealth}**\n\n🔻 **最需关注设备**：${worstDevice?.id || '-'} ${worstDevice?.name || ''}（健康分 ${worstDevice?.healthScore ?? '-'})\n${worstDevice?.prediction ? `\n💡 AI 预测：${worstDevice.prediction}` : ''}\n\n建议立即查看【设备详情】或生成 AI 诊断报告。`,
-        citations: [{ id: 'c1', title: '设备实时数据', text: `从 ${devices.length} 台设备实时采集` }],
-      };
-    }
-    // 2. 告警相关
-    if (q.includes('告警') || q.includes('异常') || q.includes('问题')) {
-      const critical = alerts.filter(a => a.level === 'critical').slice(0, 3);
-      if (critical.length === 0) {
-        return {
-          content: `✅ 当前无紧急告警，${alerts.length} 条一般告警已记录。车间状态平稳。`,
-          citations: [],
-        };
-      }
-      const lines = critical.map((a, i) => `${i + 1}. [${a.level === 'critical' ? '紧急' : '警告'}] **${a.device}** - ${a.message} (${a.time})`);
-      return {
-        content: `🚨 **当前活跃告警** (${contextSummary.criticalAlerts} 条紧急)\n\n${lines.join('\n')}\n\n💡 建议操作：\n1. 点击告警旁的【派工】按钮直接生成工单\n2. 紧急设备可一键停机并通知责任人`,
-        citations: [{ id: 'c1', title: '告警系统', text: '实时采集' }],
-      };
-    }
-    // 3. 工单相关
-    if (q.includes('工单') || q.includes('任务') || q.includes('待办')) {
-      return {
-        content: `📋 **当前工单状态**\n\n- 待处理：${workOrders.filter(w => w.status === 'pending').length} 条\n- 进行中：${workOrders.filter(w => w.status === 'in_progress').length} 条\n- 已完成：${workOrders.filter(w => w.status === 'completed').length} 条\n\n**待派工单明细**：\n${workOrders.filter(w => w.status === 'pending').slice(0, 3).map((w, i) => `${i + 1}. ${w.id} - ${w.device} (${w.priority === 'high' ? '高' : w.priority === 'medium' ? '中' : '低'}优)`).join('\n') || '无'}`,
-        citations: [],
-      };
-    }
-    // 4. 备件相关
-    if (q.includes('备件') || q.includes('库存') || q.includes('采购')) {
-      const lowStockParts = parts.filter(p => p.stock < 5).slice(0, 3);
-      return {
-        content: `📦 **备件库存概览**\n\n- 总计备件：${parts.length} 项\n- 低库存 (<5)：${contextSummary.lowStock} 项\n\n**低库存提醒**：\n${lowStockParts.length > 0 ? lowStockParts.map((p, i) => `${i + 1}. **${p.partName}** - 关联 ${p.device} (库存 ${p.stock})`).join('\n') : '暂无'}\n\n💡 点击【备件需求预测】可导出 CSV 或一键发送询价邮件给供应商。`,
-        citations: [],
-      };
-    }
-    // 5. 设备具体查询 (CNC-001, 机器人A 等)
-    const deviceMatch = devices.find(d => q.includes(d.id.toLowerCase()) || q.includes(d.name));
-    if (deviceMatch) {
-      const rt = deviceMatch.realtime;
-      const status = deviceMatch.status === 'running' ? '✅ 运行中' : deviceMatch.status === 'warning' ? '⚠️ 警告' : deviceMatch.status === 'stopped' ? '🛑 停机' : '🔧 维修中';
-      return {
-        content: `🔍 **${deviceMatch.id} ${deviceMatch.name}** 详情\n\n- 状态：${status}\n- 健康分：**${deviceMatch.healthScore}** ${deviceMatch.healthScore >= 80 ? '🟢' : deviceMatch.healthScore >= 60 ? '🟡' : '🔴'}\n- 产线：${deviceMatch.line}\n- 最近保养：${deviceMatch.lastMaintenance}\n${rt ? `- 振动：${rt.vibration} mm/s\n- 温度：${rt.temperature} °C\n- 负载：${rt.load} %\n- 电流：${rt.current} A` : ''}\n\n${deviceMatch.prediction ? `💡 AI 预测：${deviceMatch.prediction}` : ''}\n\n点击设备卡片可进入详情页生成 AI 诊断报告。`,
-        citations: [],
-      };
-    }
-    // 6. 默认 - 综合摘要
-    return {
-      content: `🤖 **车间实时摘要**\n\n📈 整体：${contextSummary.total} 台设备，平均健康 ${contextSummary.avgHealth} 分\n🚨 告警：${contextSummary.criticalAlerts} 条紧急 / ${alerts.length} 条总\n📋 工单：${contextSummary.openWOs} 条未完成\n📦 备件：${contextSummary.lowStock} 项低库存\n\n💬 你可以问我：\n- "现在哪些设备最危险？"\n- "显示今天的告警"\n- "备件库存情况"\n- "CNC-001 怎么样"\n- "当前工单"`,
-      citations: [],
-    };
-  };
+  // ===== 智能回复: 改为 Agent 推理 (RAG + Tool Use) =====
+  // 旧的硬编码 generateSmartReply 已弃用, 由 copilot/engine.runAgent 取代
 
   const handleFeedback = (msgId: string, type: 'positive' | 'negative') => {
     setMessages(prev => prev.map(m =>
       m.id === msgId ? { ...m, feedback: type } : m
     ));
+    // 调用 submit_feedback 工具 (P3-5 新增)
+    const result = toolImplementations.submit_feedback(
+      {
+        rating: type === 'positive' ? 'up' : 'down',
+        answerId: msgId,
+        reason: type === 'negative' ? '用户主动反馈' : undefined,
+      },
+      { devices, alerts, workOrders, parts },
+    );
     if (type === 'negative') {
       setShowFeedbackInput(msgId);
     } else {
       storeRef.current?.setChatFeedback(msgId, type);
-      setIsSuccessFeedback(msgId);
+      setIsSuccessFeedback(result.summary);
       setTimeout(() => setIsSuccessFeedback(null), 3000);
     }
   };
 
   const submitFeedback = (msgId: string) => {
     storeRef.current?.setChatFeedback(msgId, 'negative', feedbackText);
+    // 调用 submit_feedback 工具
+    toolImplementations.submit_feedback(
+      { rating: 'down', answerId: msgId, reason: feedbackText },
+      { devices, alerts, workOrders, parts },
+    );
     setShowFeedbackInput(null);
     setFeedbackText('');
-    setIsSuccessFeedback(msgId);
+    setIsSuccessFeedback('已记录 👎 反馈,模型将持续改进');
     setTimeout(() => setIsSuccessFeedback(null), 3000);
   };
 
@@ -169,10 +128,80 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
     scrollToBottom();
   }, [messages, isThinking, showFeedbackInput]);
 
-  const [thinkingStep, setThinkingStep] = useState(0);
+  // 智能体 hook: mock 模式下走本地 runAgent, 真实模式下走 copilotApi / SSE
+  const lastPlanRef = useRef<AgentPlan | null>(null);
+  const copilot = useCopilot({
+    mockFallback: (payload): CopilotChatResponse => {
+      const t0 = performance.now();
+      const history: ChatTurn[] = messages.slice(-5).map((m) => ({
+        role: m.role,
+        content: m.content || m.fullSource || '',
+        deviceHint: m.role === 'assistant' ? m.agentPlan?.deviceMatch : undefined,
+        ts: m.timestamp instanceof Date ? m.timestamp.getTime() : Date.now(),
+      }));
+      // P7-3: 命中相似问题直接复用, 跳过 runAgent
+      const cached = findSimilar<AgentPlan>(payload.query);
+      let plan: AgentPlan;
+      let hit = false;
+      let matchedQuery: string | undefined;
+      if (cached && messages.length === 0) {
+        plan = cached.result;
+        hit = true;
+        matchedQuery = cached.query;
+      } else {
+        plan = runAgent(payload.query, { devices, alerts, workOrders, parts }, history);
+        cacheResult(payload.query, plan);
+      }
+      const durationMs = performance.now() - t0;
+      recordCopilotEvent({
+        query: payload.query,
+        hit,
+        matchedQuery,
+        planSteps: plan.steps?.length ?? 0,
+        finalLength: plan.finalAnswer?.length ?? 0,
+        durationMs,
+      });
+      // 缓存 plan 到闭包, 等 useCopilot 解析完再 setState
+      lastPlanRef.current = plan;
+      return {
+        content: plan.finalAnswer,
+        citations: plan.citations,
+        tools: plan.steps.filter((s: AgentStep) => s.type === 'tool').map((s: AgentStep) => ({ name: s.label, ok: true, summary: s.detail || '' })),
+        deviceMatch: plan.deviceMatch,
+        steps: plan.steps.map((s: AgentStep) => ({ type: s.type, label: s.label, detail: s.detail })),
+      };
+    },
+    onDone: (final) => {
+      // 把 useCopilot 拿到的最终结果落到本地消息流
+      const plan = lastPlanRef.current;
+      const aiMsgId = (Date.now() + 1).toString();
+      const aiMsg: Message = {
+        id: aiMsgId,
+        role: 'assistant',
+        content: '',
+        fullSource: final.content,
+        timestamp: new Date(),
+        isStreaming: true,
+        citations: final.citations,
+        agentPlan: plan ?? undefined,
+      };
+      setMessages(prev => [...prev, aiMsg]);
+      // 估算流式时长
+      const totalChars = final.content.length;
+      const closeDelay = Math.max(1200, Math.min(6000, totalChars * 8));
+      setTimeout(() => {
+        setMessages(prev => prev.map(m =>
+          m.id === aiMsgId ? { ...m, isStreaming: false, content: m.fullSource ?? m.content } : m,
+        ));
+      }, closeDelay);
+      setIsThinking(false);
+      lastPlanRef.current = null;
+    },
+  });
 
   const handleSend = async () => {
-    if (!inputValue.trim()) return;
+    // P7-3: 防止重复发送 (用户狂点发送按钮 / Enter 多次)
+    if (!inputValue.trim() || isThinking) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -184,64 +213,18 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
     setMessages(prev => [...prev, userMsg]);
     setInputValue('');
     setIsThinking(true);
-    setThinkingStep(0);
 
-    // Simulate thinking steps
-    const steps = [
-      "正在理解问题...",
-      "正在检索设备实时数据...",
-      "正在匹配历史维修案例库...",
-      "正在生成诊断建议..."
-    ];
-
-    let currentStep = 0;
-    const thinkingInterval = setInterval(() => {
-      currentStep++;
-      if (currentStep < steps.length) {
-        setThinkingStep(currentStep);
-      } else {
-        clearInterval(thinkingInterval);
-      }
-    }, 500);
-
-    // Simulate AI processing and RAG retrieval
-    setTimeout(() => {
-      clearInterval(thinkingInterval);
+    // 通过 useCopilot 走 mock 模式 (mockFallback 注入) 或真实后端
+    const final = await copilot.send({ query: inputValue || '' });
+    if (!final) {
+      // 失败回滚
       setIsThinking(false);
       const aiMsgId = (Date.now() + 1).toString();
-      const reply = generateSmartReply(inputValue);
-
-      const aiMsg: Message = {
-        id: aiMsgId,
-        role: 'assistant',
-        content: '', // Start empty for streaming effect
+      setMessages(prev => [...prev, {
+        id: aiMsgId, role: 'assistant', content: '抱歉, 推理出错了, 请重试.',
         timestamp: new Date(),
-        isStreaming: true,
-        citations: reply.citations,
-      };
-
-      setMessages(prev => [...prev, aiMsg]);
-
-      // Simulate streaming
-      const fullResponse = reply.content;
-      let i = 0;
-      const streamInterval = setInterval(() => {
-        setMessages(prev => prev.map(m => {
-          if (m.id === aiMsgId) {
-            return { ...m, content: fullResponse.substring(0, i + 1) };
-          }
-          return m;
-        }));
-        i += 2;
-        if (i >= fullResponse.length) {
-          clearInterval(streamInterval);
-          setMessages(prev => prev.map(m => {
-            if (m.id === aiMsgId) return { ...m, isStreaming: false };
-            return m;
-          }));
-        }
-      }, 16); // ~60fps streaming
-    }, 1500); // 1.5s thinking time
+      }]);
+    }
   };
 
   return (
@@ -308,14 +291,91 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
                     msg.role === 'user' ? "items-end" : "items-start"
                   )}>
                     <div className={clsx(
-                      "px-4 py-3 rounded-2xl shadow-sm text-sm leading-relaxed whitespace-pre-wrap",
-                      msg.role === 'user' 
-                        ? "bg-primary text-white rounded-tr-sm" 
+                      "px-4 py-3 rounded-2xl shadow-sm text-sm leading-relaxed",
+                      msg.role === 'user'
+                        ? "bg-primary text-white rounded-tr-sm"
                         : "bg-white border border-slate-200 text-slate-800 rounded-tl-sm"
                     )}>
-                      {msg.content}
-                      {msg.isStreaming && <span className="inline-block w-1.5 h-4 ml-1 align-middle bg-primary animate-pulse"/>}
+                      {msg.role === 'assistant' && msg.fullSource ? (
+                        <StreamingMarkdown
+                          source={msg.fullSource}
+                          speed={8}
+                          chunkSize={2}
+                          showCursor={msg.isStreaming}
+                        />
+                      ) : (
+                        <span className="whitespace-pre-wrap">{msg.content}</span>
+                      )}
+                      {msg.isStreaming && !msg.fullSource && (
+                        <span className="inline-block w-1.5 h-4 ml-1 align-middle bg-primary animate-pulse"/>
+                      )}
                     </div>
+
+                    {/* Agent Plan: 展开/收起工具调用链 */}
+                    {msg.role === 'assistant' && msg.agentPlan && !msg.isStreaming && (
+                      <div className="mt-2 w-full max-w-full">
+                        <button
+                          onClick={() => setExpandedPlanMsgId(expandedPlanMsgId === msg.id ? null : msg.id)}
+                          className="flex items-center gap-1.5 text-[11px] text-slate-500 hover:text-primary transition-colors"
+                        >
+                          {expandedPlanMsgId === msg.id ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                          <ListChecks size={12} />
+                          <span>
+                            查看推理过程 ({msg.agentPlan.steps.length} 步 · {msg.agentPlan.toolPlan.length} 个工具调用 · 知识库 {msg.agentPlan.recallCategory || '全部'})
+                          </span>
+                        </button>
+                        <AnimatePresence>
+                          {expandedPlanMsgId === msg.id && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="mt-2 bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2 text-xs">
+                                {msg.agentPlan.steps.map((step, idx) => (
+                                  <div key={idx} className="flex items-start gap-2">
+                                    <div className={clsx(
+                                      "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white",
+                                      step.type === 'think' ? "bg-slate-500" :
+                                        step.type === 'tool' ? "bg-blue-500" :
+                                          step.type === 'recall' ? "bg-purple-500" : "bg-green-600"
+                                    )}>
+                                      {idx + 1}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <div className="font-semibold text-slate-700">{step.label}</div>
+                                      {step.detail && <div className="text-slate-500 text-[11px] mt-0.5">{step.detail}</div>}
+                                      {step.toolResult && (
+                                        <div className="mt-1 px-2 py-1 bg-white border border-slate-200 rounded text-[11px]">
+                                          <span className={step.toolResult.ok ? "text-green-600" : "text-red-500"}>
+                                            {step.toolResult.ok ? '✓' : '✗'}
+                                          </span>
+                                          {' '}{step.toolResult.summary}
+                                        </div>
+                                      )}
+                                      {step.citations && step.citations.length > 0 && (
+                                        <div className="mt-1 space-y-0.5">
+                                          {step.citations.map(c => (
+                                            <div key={c.id} className="flex items-center gap-1 text-[11px] text-purple-700">
+                                              <BookOpen size={10} />
+                                              <span className="truncate">{c.title}</span>
+                                              <Tag color={CATEGORY_COLORS[c.category]} className="!text-[9px] !leading-tight !py-0 !px-1">
+                                                {CATEGORY_LABELS[c.category]}
+                                              </Tag>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    )}
 
                     {/* Citations (Only for Assistant) */}
                     {msg.role === 'assistant' && msg.citations && msg.citations.length > 0 && !msg.isStreaming && (
@@ -362,13 +422,13 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
                             </button>
                           </div>
                           
-                          {isSuccessFeedback === msg.id && (
-                            <motion.span 
+                          {isSuccessFeedback && (
+                            <motion.span
                               initial={{ opacity: 0, x: -10 }}
                               animate={{ opacity: 1, x: 0 }}
                               className="text-[11px] text-green-600 font-medium"
                             >
-                              感谢您的反馈，已存入知识库！
+                              {isSuccessFeedback}
                             </motion.span>
                           )}
                         </div>
@@ -418,34 +478,10 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
                   <div className="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-primary shadow-sm">
                     <Loader2 size={16} className="animate-spin" />
                   </div>
-                  <div className="bg-white border border-slate-200 px-5 py-4 rounded-2xl rounded-tl-sm shadow-sm min-w-[240px]">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
-                        <motion.div
-                          animate={{ opacity: [0.4, 1, 0.4] }}
-                          transition={{ duration: 1.5, repeat: Infinity }}
-                          className="w-2 h-2 bg-primary rounded-full"
-                        />
-                        {[
-                          "正在理解问题...",
-                          "正在检索《伺服驱动器维护手册》...",
-                          "正在匹配历史维修案例库...",
-                          "正在生成诊断建议..."
-                        ][thinkingStep]}
-                      </div>
-                      <div className="space-y-2">
-                        <div className="h-2 bg-slate-100 rounded-full w-full overflow-hidden">
-                          <motion.div 
-                            className="h-full bg-primary/30"
-                            initial={{ width: "0%" }}
-                            animate={{ width: `${(thinkingStep + 1) * 25}%` }}
-                          />
-                        </div>
-                        <div className="flex gap-2">
-                          <div className="h-4 bg-slate-50 rounded w-20 animate-pulse" />
-                          <div className="h-4 bg-slate-50 rounded w-24 animate-pulse" />
-                        </div>
-                      </div>
+                  <div className="bg-white border border-slate-200 px-5 py-4 rounded-2xl rounded-tl-sm shadow-sm min-w-[280px] max-w-full">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <Cpu size={14} className="text-primary" />
+                      <span>正在调用工具与知识库, 请稍候…</span>
                     </div>
                   </div>
                 </div>
@@ -455,13 +491,16 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({ isOpen, onClose }) => {
 
             {/* Input Area */}
             <div className="p-4 bg-surface border-t border-border">
-              {/* 快捷问题 chips */}
+              {/* 快捷问题 chips - 覆盖 8 种意图 */}
               <div className="flex flex-wrap gap-2 mb-3">
                 {[
                   { icon: '📊', label: '整体健康度', query: '车间整体健康度怎么样' },
                   { icon: '🚨', label: '当前告警', query: '显示当前告警' },
                   { icon: '📋', label: '待办工单', query: '当前有哪些待办工单' },
-                  { icon: '📦', label: '低库存备件', query: '备件库存情况' },
+                  { icon: '📦', label: '低库存备件', query: '低库存备件有哪些' },
+                  { icon: '📖', label: '主轴轴承 SOP', query: '主轴轴承怎么更换' },
+                  { icon: '🔮', label: '故障风险预测', query: '哪些设备有故障风险' },
+                  { icon: '🤖', label: '帮 CNC-001 派工', query: '帮 CNC-001 派工' },
                 ].map(chip => (
                   <button
                     key={chip.label}

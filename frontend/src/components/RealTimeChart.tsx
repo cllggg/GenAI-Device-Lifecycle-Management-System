@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from 'react';
+import React, { useRef, useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts';
 
@@ -27,21 +27,22 @@ const RealTimeChart: React.FC<RealTimeChartProps> = ({ title, data, color = '#25
   const option = useMemo(() => {
     // 异常点检测：取"上限"或"预警"作为临界值
     const threshold = thresholds.find(t => t.label.includes('上限') || t.label.includes('预警'));
-    const markPoint: any = threshold ? {
+    const markPoint: { symbol: string; symbolSize: number; itemStyle: { color: string }; label: { color: string; fontSize: number; fontWeight: string }; data: Array<{ coord: [number, number]; value: string }> } | undefined = threshold ? {
       symbol: 'pin',
       symbolSize: 36,
       itemStyle: { color: '#EF4444' },
       label: { color: '#fff', fontSize: 9, fontWeight: 'bold' },
       data: data
         .map((v, i) => (v > threshold.value ? { coord: [i, v], value: v.toFixed(0) } : null))
-        .filter(Boolean),
+        .filter((x): x is { coord: [number, number]; value: string } => x !== null),
     } : undefined;
 
     return {
       tooltip: {
         trigger: 'axis',
-        formatter: (params: any) => {
-          const p = params[0];
+        formatter: (params: unknown) => {
+          const arr = params as Array<{ axisValueLabel: string; data: number }>;
+          const p = arr[0];
           return `<b>${p.axisValueLabel}</b><br/>值: <b>${p.data}${unit}</b>`;
         },
       },

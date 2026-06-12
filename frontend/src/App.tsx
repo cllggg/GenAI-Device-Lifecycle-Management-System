@@ -28,8 +28,10 @@ import RequireAuth from './components/common/RequireAuth';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import PerfWatch from './components/PerfWatch';
 import CopilotDebug from './components/CopilotDebug';
+import ApiCacheDevtools from './hooks/ApiCacheDevtools';
 import { AlertToastHost } from './components/AlertToastHost';
 import { useSimulation } from './hooks/useSimulation';
+import { RealtimeProvider } from './hooks/useRealtimeSync';
 import { ShortcutPanel } from './components/ShortcutPanel';
 import NotFound from './components/common/NotFound';
 import {
@@ -182,11 +184,13 @@ const ThemedApp: React.FC = () => {
         <BrowserRouter>
           <RouteAnnouncer />
           <SimulationRunner />
+          <RealtimeProvider />
           <RoutesWithSkeleton />
           <AlertToastHost />
           <ShortcutPanel />
           {import.meta.env.DEV && <PerfWatch />}
           {import.meta.env.DEV && <CopilotDebug />}
+          {import.meta.env.DEV && <ApiCacheDevtools />}
         </BrowserRouter>
       </ErrorBoundary>
     </ConfigProvider>

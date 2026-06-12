@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
-import { Card, Button, Tag, Space, Progress, Statistic, Empty, Tooltip, Modal, Input, message } from 'antd';
+import { Card, Button, Tag, Space, Statistic, Empty, Modal, Input, message } from 'antd';
 import {
-  Brain, TrendingDown, Calendar, DollarSign, Clock, Zap,
+  Brain, TrendingDown, DollarSign, Clock,
   AlertTriangle, CheckCircle2, Sparkles, ChevronRight, Lightbulb,
-  ArrowRight, Wrench, ShieldAlert
+  Wrench, ShieldAlert
 } from 'lucide-react';
-import { useDevices, useWorkOrders, useAlerts } from '../store';
+import { useDevices, useWorkOrders, useAlerts } from '../store/selectors';
 import ReactECharts from 'echarts-for-react';
+import EmptyState from '../components/common/EmptyState';
 
 interface MaintenanceAdvice {
   id: string;
@@ -234,7 +235,7 @@ const AIAdvisor: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card title="风险等级分布" className="lg:col-span-1">
           {advices.length === 0 ? (
-            <Empty description="无待处理建议" />
+            <EmptyState description="无待处理建议" size="small" />
           ) : (
             <ReactECharts
               style={{ height: 220 }}

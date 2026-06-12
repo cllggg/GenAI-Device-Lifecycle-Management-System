@@ -1,26 +1,25 @@
 /**
  * 登录页。
  * Demo 策略：用户名非空 + 密码至少 4 位即视为登录成功。
- * 接入真实 IAM 时，只需替换 useStore().login 的实现。
+ * 接入真实 IAM 时，只需替换 useAuth (来自 '../hooks/useAuth') 的 login 实现。
  */
 import React, { useState } from 'react';
 import { Button, Form, Input, Typography, Card, message } from 'antd';
 import { Lock, User, Sparkles, Cpu } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useAuth, useStore } from '../store';
+import { useAuth } from '../hooks/useAuth';
 
 const { Title, Text } = Typography;
 
 const Login: React.FC = () => {
-  const auth = useAuth();
-  const { login } = useStore();
+  const { user, login, loading: hookLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm();
 
-  if (auth) {
+  if (user) {
     const from = (location.state as { from?: string } | null)?.from || '/dashboard';
     return <Navigate to={from} replace />;
   }
@@ -28,11 +27,11 @@ const Login: React.FC = () => {
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      setLoading(true);
+      setSubmitting(true);
       // 模拟网络延迟，体验更真实
       await new Promise(resolve => setTimeout(resolve, 600));
-      const ok = login(values.username, values.password);
-      setLoading(false);
+      const ok = await login({ username: values.username, password: values.password });
+      setSubmitting(false);
       if (ok) {
         message.success('登录成功');
         const from = (location.state as { from?: string } | null)?.from || '/dashboard';
@@ -41,7 +40,7 @@ const Login: React.FC = () => {
         message.error('用户名或密码不正确（密码至少 4 位）');
       }
     } catch {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -108,7 +107,7 @@ const Login: React.FC = () => {
               htmlType="submit"
               size="large"
               block
-              loading={loading}
+              loading={submitting || hookLoading}
             >
               登 录
             </Button>

@@ -1,33 +1,59 @@
-import React, { useRef, useState, Suspense } from 'react';
+import { useRef, Suspense } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, Text, Sparkles, Html } from '@react-three/drei';
+import { OrbitControls, Text, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Device } from '../../types';
+import MachineModel from './MachineModel';
+import { PART_NAMES, PART_HEALTH } from './partConfig';
 
-// ---------- 部件定义 ----------
-const PART_NAMES: Record<string, string> = {
-  spindle: '主轴单元',
-  motor: '伺服电机',
-  table: '工作台',
-  controller: '控制系统',
-};
-
-const PART_HEALTH: Record<string, { temp: number; vibration: number; warning: boolean }> = {
-  spindle: { temp: 68.5, vibration: 12.4, warning: true },
-  motor: { temp: 42.1, vibration: 2.1, warning: false },
-  table: { temp: 35.2, vibration: 1.8, warning: false },
-  controller: { temp: 39.0, vibration: 0.5, warning: false },
-};
+/**
+ * 根据设备健康维度判断每个部件的"故障态"。
+ * 健康分 < 60 → 视为严重告警；60-80 → 预警；> 80 → 正常。
+ * 维度名 → 3D 部件 key 的映射 (spindle/servo/lubrication/electrical/hydraulics)。
+ */
+function derivePartWarnings(dims?: { spindle: number; servo: number; hydraulics: number; lubrication: number; electrical: number }): Record<string, boolean> {
+  if (!dims) return { spindle: false, motor: false, controller: false, table: false };
+  return {
+    spindle: dims.spindle < 80,
+    motor: dims.servo < 80,
+    controller: dims.electrical < 80,
+    table: dims.hydraulics < 80 || dims.lubrication < 80,
+  };
+}
 
 // ---------- 主轴单元 (可点击) ----------
-function SpindleUnit({ selected, onClick, healthScore }: {
+function SpindleUnit({ selected, onClick, healthScore, alarm }: {
   selected: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
   healthScore: number;
+  alarm: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null!);
+  const matRef = useRef<THREE.MeshStandardMaterial>(null!);
+  const ringRef = useRef<THREE.Mesh>(null!);
   const healthColor = healthScore >= 80 ? '#22c55e' : healthScore >= 60 ? '#f59e0b' : '#ef4444';
+  const alarmColor = '#ef4444';
+
+  // 呼吸闪烁：故障部件自动发出红色脉冲
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (alarm) {
+      const intensity = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 4));
+      if (matRef.current) {
+        matRef.current.emissiveIntensity = selected ? 0.6 + intensity : intensity;
+        matRef.current.emissive.set(alarmColor);
+      }
+      if (ringRef.current) {
+        const s = 1 + 0.18 * Math.sin(t * 4);
+        ringRef.current.scale.set(s, s, s);
+        (ringRef.current.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4));
+      }
+    } else if (selected && matRef.current) {
+      matRef.current.emissiveIntensity = 0.6;
+      matRef.current.emissive.set(healthColor);
+    }
+  });
 
   return (
     <group ref={groupRef} position={[0, 1.2, -0.5]}>
@@ -48,8 +74,9 @@ function SpindleUnit({ selected, onClick, healthScore }: {
       >
         <cylinderGeometry args={[0.12, 0.15, 0.7, 16]} />
         <meshStandardMaterial
-          color={selected ? healthColor : '#64748b'}
-          emissive={selected ? healthColor : '#000'}
+          ref={matRef}
+          color={selected ? healthColor : alarm ? alarmColor : '#64748b'}
+          emissive={alarm ? alarmColor : selected ? healthColor : '#000'}
           emissiveIntensity={selected ? 0.6 : 0}
           metalness={0.7}
           roughness={0.25}
@@ -65,11 +92,11 @@ function SpindleUnit({ selected, onClick, healthScore }: {
         <cylinderGeometry args={[0.03, 0.05, 0.15, 8]} />
         <meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={0.3} metalness={0.9} roughness={0.1} />
       </mesh>
-      {/* 选中高亮环 */}
-      {selected && (
-        <mesh position={[0, -0.1, 0]}>
-          <torusGeometry args={[0.18, 0.02, 8, 24]} />
-          <meshBasicMaterial color={healthColor} />
+      {/* 选中/告警高亮环 */}
+      {(selected || alarm) && (
+        <mesh ref={ringRef} position={[0, -0.1, 0]}>
+          <torusGeometry args={[0.18, 0.025, 8, 24]} />
+          <meshBasicMaterial color={alarm ? alarmColor : healthColor} transparent opacity={selected && !alarm ? 1 : 0.6} />
         </mesh>
       )}
     </group>
@@ -77,10 +104,29 @@ function SpindleUnit({ selected, onClick, healthScore }: {
 }
 
 // ---------- 伺服电机 ----------
-function ServoMotor({ selected, onClick }: {
+function ServoMotor({ selected, onClick, alarm }: {
   selected: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
+  alarm: boolean;
 }) {
+  const matRef = useRef<THREE.MeshStandardMaterial>(null!);
+  const ringRef = useRef<THREE.Mesh>(null!);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (alarm && matRef.current) {
+      const intensity = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(t * 4));
+      matRef.current.emissiveIntensity = selected ? 0.6 + intensity : intensity;
+      matRef.current.emissive.set('#ef4444');
+    } else if (selected && matRef.current) {
+      matRef.current.emissiveIntensity = 0.4;
+      matRef.current.emissive.set('#3b82f6');
+    }
+    if (alarm && ringRef.current) {
+      const s = 1 + 0.18 * Math.sin(t * 4);
+      ringRef.current.scale.set(s, s, s);
+      (ringRef.current.material as THREE.MeshBasicMaterial).opacity = 0.45 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4));
+    }
+  });
   return (
     <group position={[-0.7, 0.3, -0.5]}>
       {/* 电机本体 */}
@@ -92,8 +138,9 @@ function ServoMotor({ selected, onClick }: {
       >
         <cylinderGeometry args={[0.15, 0.18, 0.55, 12]} />
         <meshStandardMaterial
-          color={selected ? '#3b82f6' : '#475569'}
-          emissive={selected ? '#3b82f6' : '#000'}
+          ref={matRef}
+          color={selected ? '#3b82f6' : alarm ? '#ef4444' : '#475569'}
+          emissive={alarm ? '#ef4444' : selected ? '#3b82f6' : '#000'}
           emissiveIntensity={selected ? 0.4 : 0}
           metalness={0.8}
           roughness={0.2}
@@ -111,23 +158,50 @@ function ServoMotor({ selected, onClick }: {
           <meshStandardMaterial color="#334155" metalness={0.9} roughness={0.3} />
         </mesh>
       ))}
+      {/* 告警环 */}
+      {(selected || alarm) && (
+        <mesh ref={ringRef} position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.21, 0.018, 6, 24]} />
+          <meshBasicMaterial color={alarm ? '#ef4444' : '#3b82f6'} transparent opacity={selected && !alarm ? 1 : 0.6} />
+        </mesh>
+      )}
     </group>
   );
 }
 
 // ---------- 工作台 ----------
-function WorkTable({ selected, onClick }: {
+function WorkTable({ selected, onClick, alarm }: {
   selected: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
+  alarm: boolean;
 }) {
+  const matRef = useRef<THREE.MeshStandardMaterial>(null!);
+  const ringRef = useRef<THREE.Mesh>(null!);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (alarm && matRef.current) {
+      const intensity = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4));
+      matRef.current.emissiveIntensity = selected ? 0.4 + intensity : intensity;
+      matRef.current.emissive.set('#ef4444');
+    } else if (selected && matRef.current) {
+      matRef.current.emissiveIntensity = 0.3;
+      matRef.current.emissive.set('#22c55e');
+    }
+    if (alarm && ringRef.current) {
+      const s = 1 + 0.12 * Math.sin(t * 4);
+      ringRef.current.scale.set(s, 1, s);
+      (ringRef.current.material as THREE.MeshBasicMaterial).opacity = 0.4 + 0.3 * (0.5 + 0.5 * Math.sin(t * 4));
+    }
+  });
   return (
     <group position={[0, -0.2, 0.4]}>
       {/* 工作台面 */}
       <mesh position={[0, 0.08, 0]} onClick={onClick} receiveShadow castShadow>
         <boxGeometry args={[0.9, 0.12, 0.6]} />
         <meshStandardMaterial
-          color={selected ? '#22c55e' : '#64748b'}
-          emissive={selected ? '#22c55e' : '#000'}
+          ref={matRef}
+          color={selected ? '#22c55e' : alarm ? '#ef4444' : '#64748b'}
+          emissive={alarm ? '#ef4444' : selected ? '#22c55e' : '#000'}
           emissiveIntensity={selected ? 0.3 : 0}
           metalness={0.9}
           roughness={0.15}
@@ -145,15 +219,35 @@ function WorkTable({ selected, onClick }: {
         <boxGeometry args={[1.1, 0.25, 0.8]} />
         <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.3} />
       </mesh>
+      {/* 告警环 */}
+      {(selected || alarm) && (
+        <mesh ref={ringRef} position={[0, 0.085, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.5, 0.02, 6, 32]} />
+          <meshBasicMaterial color={alarm ? '#ef4444' : '#22c55e'} transparent opacity={selected && !alarm ? 1 : 0.6} />
+        </mesh>
+      )}
     </group>
   );
 }
 
 // ---------- 控制面板 ----------
-function ControlPanel({ selected, onClick }: {
+function ControlPanel({ selected, onClick, alarm }: {
   selected: boolean;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
+  alarm: boolean;
 }) {
+  const matRef = useRef<THREE.MeshStandardMaterial>(null!);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (alarm && matRef.current) {
+      const intensity = 0.3 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4));
+      matRef.current.emissiveIntensity = selected ? 0.4 + intensity : intensity;
+      matRef.current.emissive.set('#ef4444');
+    } else if (selected && matRef.current) {
+      matRef.current.emissiveIntensity = 0.3;
+      matRef.current.emissive.set('#8b5cf6');
+    }
+  });
   return (
     <group position={[0.7, 0.3, 0.3]}>
       {/* 面板外壳 */}
@@ -165,8 +259,9 @@ function ControlPanel({ selected, onClick }: {
       >
         <boxGeometry args={[0.45, 0.6, 0.1]} />
         <meshStandardMaterial
-          color={selected ? '#8b5cf6' : '#334155'}
-          emissive={selected ? '#8b5cf6' : '#000'}
+          ref={matRef}
+          color={selected ? '#8b5cf6' : alarm ? '#ef4444' : '#334155'}
+          emissive={alarm ? '#ef4444' : selected ? '#8b5cf6' : '#000'}
           emissiveIntensity={selected ? 0.3 : 0}
           metalness={0.6}
           roughness={0.3}
@@ -179,7 +274,7 @@ function ControlPanel({ selected, onClick }: {
       </mesh>
       <mesh position={[0.05, 0.05, 0.061]} rotation={[0, -0.6, 0]}>
         <planeGeometry args={[0.28, 0.34]} />
-        <meshBasicMaterial color="#22d3ee" opacity={0.15} transparent />
+        <meshBasicMaterial color={alarm ? '#ef4444' : '#22d3ee'} opacity={0.15} transparent />
       </mesh>
       {/* 按钮 */}
       {[[-0.08, -0.2], [0.08, -0.2]].map(([bx, by], i) => (
@@ -281,16 +376,71 @@ function OverheatParticles({ visible }: { visible: boolean }) {
   );
 }
 
+// ---------- 严重故障红色蒙层 + 顶部警报灯 ----------
+function CriticalOverlay({ visible, healthScore }: { visible: boolean; healthScore: number }) {
+  const matRef = useRef<THREE.MeshBasicMaterial>(null!);
+  const beaconRef = useRef<THREE.Mesh>(null!);
+  const beaconLightRef = useRef<THREE.PointLight>(null!);
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (visible) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+      if (matRef.current) {
+        matRef.current.opacity = 0.08 + 0.18 * pulse;
+        matRef.current.color.setRGB(1, 0.15 * pulse, 0.15 * pulse);
+      }
+      if (beaconRef.current) {
+        beaconRef.current.scale.setScalar(0.9 + 0.1 * pulse);
+        (beaconRef.current.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.5 * pulse;
+      }
+      if (beaconLightRef.current) {
+        beaconLightRef.current.intensity = 0.5 + 1.2 * pulse;
+      }
+    } else if (matRef.current) {
+      matRef.current.opacity = 0;
+    }
+  });
+  if (!visible && healthScore >= 60) return null;
+  return (
+    <group>
+      {/* 整机红色蒙层 (半透明) */}
+      <mesh position={[0, 0.5, 0]}>
+        <boxGeometry args={[2.2, 2.4, 1.7]} />
+        <meshBasicMaterial
+          ref={matRef}
+          color="#ef4444"
+          transparent
+          opacity={0.15}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* 顶部红色警报灯 */}
+      <group position={[0, 2.0, -0.3]}>
+        <mesh ref={beaconRef}>
+          <sphereGeometry args={[0.08, 16, 16]} />
+          <meshBasicMaterial color="#ef4444" transparent opacity={0.9} />
+        </mesh>
+        <pointLight ref={beaconLightRef} color="#ef4444" intensity={1.2} distance={4} />
+      </group>
+    </group>
+  );
+}
+
 // ---------- 3D 场景 ----------
 function DeviceScene({ device, onSelectPart, selectedPart }: {
   device: Device;
   onSelectPart: (part: string | null) => void;
   selectedPart: string | null;
 }) {
+  // 部件告警状态：根据设备健康维度派生
+  const partWarnings = derivePartWarnings(device.healthDimensions);
+  const hasAnyAlarm = Object.values(partWarnings).some(Boolean);
+  const isCritical = device.healthScore < 60;
+
   return (
     <>
       {/* 光照 */}
-      <ambientLight intensity={0.4} />
+      <ambientLight intensity={isCritical ? 0.3 : 0.4} />
       <directionalLight
         position={[5, 8, 5]}
         intensity={0.8}
@@ -322,26 +472,39 @@ function DeviceScene({ device, onSelectPart, selectedPart }: {
       {/* 粒子氛围 */}
       <Sparkles count={40} scale={[4, 2, 4]} size={0.6} speed={0.3} color="#6366f1" opacity={0.25} />
 
-      {/* 机身 */}
+      {/* 真实 glTF 模型 (若 /models/cnc-machine.glb 存在则加载，否则回退到下面的 primitive) */}
+      <MachineModel
+        selectedPart={selectedPart}
+        partWarnings={partWarnings}
+        isCritical={isCritical}
+        position={[0, 0, 0]}
+        scale={1}
+      />
+
+      {/* 机身 (primitive - 当 glTF 缺失时作为主视觉；当存在时，primitive 仍保留作为可交互层) */}
       <MachineFrame />
 
-      {/* 可交互部件 */}
+      {/* 可交互部件 - 故障部件自动呼吸闪烁 */}
       <SpindleUnit
         selected={selectedPart === 'spindle'}
         onClick={(e) => { e.stopPropagation(); onSelectPart('spindle'); }}
         healthScore={device.healthScore}
+        alarm={partWarnings.spindle || isCritical}
       />
       <ServoMotor
         selected={selectedPart === 'motor'}
         onClick={(e) => { e.stopPropagation(); onSelectPart('motor'); }}
+        alarm={partWarnings.motor || isCritical}
       />
       <WorkTable
         selected={selectedPart === 'table'}
         onClick={(e) => { e.stopPropagation(); onSelectPart('table'); }}
+        alarm={partWarnings.table || isCritical}
       />
       <ControlPanel
         selected={selectedPart === 'controller'}
         onClick={(e) => { e.stopPropagation(); onSelectPart('controller'); }}
+        alarm={partWarnings.controller || isCritical}
       />
 
       {/* 旋转主轴 */}
@@ -349,6 +512,9 @@ function DeviceScene({ device, onSelectPart, selectedPart }: {
 
       {/* 过热粒子 */}
       <OverheatParticles visible={device.healthScore < 60} />
+
+      {/* 红色蒙层 + 顶部警报灯 (仅在有告警时显示) */}
+      <CriticalOverlay visible={hasAnyAlarm} healthScore={device.healthScore} />
 
       {/* OrbitControls */}
       <OrbitControls
@@ -383,9 +549,11 @@ interface DeviceTwinProps {
 }
 
 export default function DeviceTwin({ device, selectedPart, onSelectPart }: DeviceTwinProps) {
+  const partWarnings = derivePartWarnings(device.healthDimensions);
   const getPartInfo = (partKey: string | null) => {
     if (!partKey) return null;
-    return { name: PART_NAMES[partKey] ?? partKey, ...PART_HEALTH[partKey] };
+    const isAlarm = partWarnings[partKey] || device.healthScore < 60;
+    return { name: PART_NAMES[partKey] ?? partKey, isAlarm, ...PART_HEALTH[partKey] };
   };
 
   const partInfo = getPartInfo(selectedPart);
@@ -501,5 +669,3 @@ export default function DeviceTwin({ device, selectedPart, onSelectPart }: Devic
     </div>
   );
 }
-
-export { PART_NAMES, PART_HEALTH };

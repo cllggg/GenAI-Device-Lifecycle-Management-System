@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Drawer, Form, Button, Space, message } from 'antd';
 import { Plus } from 'lucide-react';
 import { useStore, useWorkOrders, useDevices } from '../store/selectors';
 import { useResponsive } from '../hooks/useResponsive';
 import { useUIState } from '../hooks/useUIState';
+import { useFormAction } from '../hooks/useFormAction';
 import { useSearchParams } from 'react-router-dom';
 import type { WorkOrder, WorkOrderStatus } from '../types';
 import EmptyState from '../components/common/EmptyState';
@@ -17,7 +18,6 @@ import {
   AssignModal, SubmitVerifyModal, VerifyModal, RejectModal, CancelModal,
 } from './WorkOrders/components/WorkOrderActionModals';
 import { LinkageSection } from './WorkOrders/components/LinkageSection';
-import { LIFECYCLE_STEPS } from './WorkOrders/components/lifecycleSteps';
 import { WorkOrderOverview } from './WorkOrders/components/WorkOrderOverview';
 import { WorkOrderResolution } from './WorkOrders/components/WorkOrderResolution';
 import { WorkOrderAIReport } from './WorkOrders/components/WorkOrderAIReport';
@@ -43,7 +43,6 @@ const WorkOrders: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<WorkOrder | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<{ text: string; extracted: { cause: string; action: string; parts: string } } | null>(null);
-  const [form] = Form.useForm();
   const [createForm] = Form.useForm();
   const [assignForm] = Form.useForm();
   const [verifyForm] = Form.useForm();
@@ -56,6 +55,9 @@ const WorkOrders: React.FC = () => {
   // 步骤弹窗 (Step 2.3: 8 个 useState<boolean> 合并为 1 个 useUIState)
   const [stepModal, stepModalActions] = useUIState(['assign', 'submit', 'verify', 'reject', 'cancel', 'reservePicker']);
   const [partsUsed, setPartsUsed] = useState<{ partName: string; qty: number; unitPrice?: number }[]>([]);
+  // P-rev 2.3: handleCreate 需要把 createWorkOrder 的返回值带回 success/onSettled,
+  // useFormAction 的 action 不返回值, 故用 ref 中转
+  const createdOrderRef = useRef<WorkOrder | null>(null);
 
   // 从 URL 参数预填（用于从 Dashboard 告警一键派工跳转）
   useEffect(() => {
@@ -85,27 +87,18 @@ const WorkOrders: React.FC = () => {
     return matchSearch && matchStatus;
   });
 
-  // 当前选中工单的生命周期索引
-  const currentStepIndex = useMemo(() => {
-    if (!selectedOrder) return -1;
-    if (selectedOrder.status === 'cancelled') return -1;
-    return LIFECYCLE_STEPS.findIndex(s => s.status === selectedOrder.status);
-  }, [selectedOrder]);
-
   // === 操作处理 ===
   const openDrawer = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     setIsDrawerOpen(true);
     setAiAnalysis(null);
-    form.resetFields();
-  }, [form]);
+  }, []);
 
   const closeDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setAiAnalysis(null);
-    form.resetFields();
     setPartsUsed([]);
-  }, [form]);
+  }, []);
 
   const handleStart = useCallback((id: string) => {
     startWorkOrder(id, '当前用户');
@@ -117,16 +110,18 @@ const WorkOrders: React.FC = () => {
     assignForm.resetFields();
     stepModalActions.open('assign');
   }, [assignForm, stepModalActions]);
-  const handleAssign = async () => {
-    if (!selectedOrder) return;
-    try {
-      const values = await assignForm.validateFields();
-      assignWorkOrder(selectedOrder.id, values.assignee, '当前用户');
-      message.success(`已派工给 ${values.assignee}`);
+  const handleAssign = useFormAction({
+    form: assignForm,
+    action: (values) => {
+      if (!selectedOrder) return;
+      assignWorkOrder(selectedOrder.id, (values as { assignee: string }).assignee, '当前用户');
+    },
+    success: (values) => `已派工给 ${(values as { assignee: string }).assignee}`,
+    onSettled: () => {
       stepModalActions.close('assign');
       assignForm.resetFields();
-    } catch { /* 校验失败 */ }
-  };
+    },
+  });
 
   const openSubmit = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
@@ -134,92 +129,110 @@ const WorkOrders: React.FC = () => {
     setPartsUsed([]);
     stepModalActions.open('submit');
   }, [submitForm, stepModalActions]);
-  const handleSubmitVerify = async () => {
-    if (!selectedOrder) return;
-    try {
-      const values = await submitForm.validateFields();
+  const handleSubmitVerify = useFormAction({
+    form: submitForm,
+    action: (values) => {
+      if (!selectedOrder) return;
       submitVerifyWorkOrder(selectedOrder.id, {
-        resolution: values.resolution,
+        resolution: (values as { resolution: string }).resolution,
         partsUsed: partsUsed.length > 0 ? partsUsed : undefined,
-        costActual: values.costActual,
+        costActual: (values as { costActual?: number }).costActual,
         operator: selectedOrder.assignee,
       });
-      message.success('已提交验收，等待审核');
+    },
+    success: '已提交验收，等待审核',
+    onSettled: () => {
       stepModalActions.close('submit');
       submitForm.resetFields();
       setPartsUsed([]);
-    } catch { /* 校验失败 */ }
-  };
+    },
+  });
 
   const openVerify = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     verifyForm.resetFields();
     stepModalActions.open('verify');
   }, [verifyForm, stepModalActions]);
-  const handleVerify = async () => {
-    if (!selectedOrder) return;
-    try {
-      const values = await verifyForm.validateFields();
+  const handleVerify = useFormAction({
+    form: verifyForm,
+    action: (values) => {
+      if (!selectedOrder) return;
+      const v = values as { verifier: string; note: string };
       verifyWorkOrder(selectedOrder.id, {
-        verifier: values.verifier,
-        note: values.note,
-        operator: values.verifier,
+        verifier: v.verifier,
+        note: v.note,
+        operator: v.verifier,
       });
-      message.success('验收通过，工单已关闭');
+    },
+    success: '验收通过，工单已关闭',
+    onSettled: () => {
       stepModalActions.close('verify');
       verifyForm.resetFields();
-    } catch { /* 校验失败 */ }
-  };
+    },
+  });
 
   const openReject = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     rejectForm.resetFields();
     stepModalActions.open('reject');
   }, [rejectForm, stepModalActions]);
-  const handleReject = async () => {
-    if (!selectedOrder) return;
-    try {
-      const values = await rejectForm.validateFields();
+  const handleReject = useFormAction({
+    form: rejectForm,
+    action: (values) => {
+      if (!selectedOrder) return;
+      const v = values as { verifier: string; note: string };
       rejectVerifyWorkOrder(selectedOrder.id, {
-        verifier: values.verifier,
-        note: values.note,
-        operator: values.verifier,
+        verifier: v.verifier,
+        note: v.note,
+        operator: v.verifier,
       });
-      message.warning('已退回返工');
+    },
+    success: { kind: 'warning', text: '已退回返工' },
+    onSettled: () => {
       stepModalActions.close('reject');
       rejectForm.resetFields();
-    } catch { /* 校验失败 */ }
-  };
+    },
+  });
 
   const openCancel = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     cancelForm.resetFields();
     stepModalActions.open('cancel');
   }, [cancelForm, stepModalActions]);
-  const handleCancel = async () => {
-    if (!selectedOrder) return;
-    try {
-      const values = await cancelForm.validateFields();
-      cancelWorkOrder(selectedOrder.id, values.reason, '当前用户');
-      message.info('工单已取消');
+  const handleCancel = useFormAction({
+    form: cancelForm,
+    action: (values) => {
+      if (!selectedOrder) return;
+      cancelWorkOrder(selectedOrder.id, (values as { reason: string }).reason, '当前用户');
+    },
+    success: { kind: 'info', text: '工单已取消' },
+    onSettled: () => {
       stepModalActions.close('cancel');
       cancelForm.resetFields();
-    } catch { /* 校验失败 */ }
-  };
+    },
+  });
 
-  const handleCreate = async () => {
-    try {
-      const values = await createForm.validateFields();
+  const handleCreate = useFormAction({
+    form: createForm,
+    action: (values) => {
       const newOrder = addWorkOrder({
-        ...values,
+        ...(values as Omit<WorkOrder, 'id' | 'createdTime'>),
         status: 'pending',
         creator: '当前用户',
       });
-      message.success(`工单 ${newOrder.id} 创建成功`);
-      setIsCreateModalOpen(false);
-      createForm.resetFields();
-    } catch { /* 校验失败 */ }
-  };
+      // success callback 中需要 newOrder.id, 但 action 不返回值; 用 ref 中转
+      createdOrderRef.current = newOrder;
+    },
+    success: () => `工单 ${createdOrderRef.current?.id} 创建成功`,
+    onSettled: () => {
+      // 只在成功路径 (action 已执行, ref 非空) 才 reset
+      if (createdOrderRef.current) {
+        setIsCreateModalOpen(false);
+        createForm.resetFields();
+        createdOrderRef.current = null;
+      }
+    },
+  });
 
   // === 统计 ===
   const stats = useMemo(() => ({
@@ -232,7 +245,7 @@ const WorkOrders: React.FC = () => {
   }), [orders]);
 
   // 表格行 action 处理器 (提取到子组件, 这里只构造 actions 对象)
-  const tableActions: WorkOrderTableActions = React.useMemo(() => ({
+  const tableActions: WorkOrderTableActions = useMemo(() => ({
     openAssign:  openAssign,
     openCancel:   openCancel,
     handleStart:  handleStart,
@@ -259,7 +272,8 @@ const WorkOrders: React.FC = () => {
           parts: '主轴轴承 (SKF-6004) x1',
         },
       });
-      form.setFieldsValue({ resolution: mockText });
+      // P-rev: 之前写入孤儿 form, 现改为预填 submitForm 让用户可在提交验收时看到 AI 识别的内容
+      submitForm.setFieldsValue({ resolution: mockText });
       // 自动填充备件清单
       setPartsUsed([{ partName: 'SKF-6004 轴承', qty: 1, unitPrice: 280 }]);
     }, 2500);
@@ -381,7 +395,7 @@ const WorkOrders: React.FC = () => {
         {selectedOrder && (
           <div className={isMobile ? 'flex flex-col gap-4 h-full overflow-y-auto' : 'flex gap-4 h-full'}>
             <div className="flex-1 min-w-0 space-y-6 overflow-y-auto pr-1">
-              <WorkOrderOverview order={selectedOrder} currentStepIndex={currentStepIndex} />
+              <WorkOrderOverview order={selectedOrder} />
 
               {/* P2-3 全链路联动区 */}
               <LinkageSection

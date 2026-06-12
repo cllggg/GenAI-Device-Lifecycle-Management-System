@@ -1,0 +1,1057 @@
+openapi: 3.0.3
+info:
+  title: GenAI-ELM Backend API
+  description: |
+    设备全生命周期管理 (GenAI-ELM) 后端 API 契约.
+
+    本文档是前端 `src/service/*` 模块所依赖的接口定义, 后端实现需严格遵循.
+    任何破坏性变更必须先更新本文件, 再同步前端 service 层.
+
+    约定:
+      - 鉴权: Bearer token (Authorization 头), token 2h 过期, refresh token 7d
+      - 业务码: 0=成功, 401=未授权, 403=无权限, 422=参数错, 500=服务器错
+      - 响应统一包裹 `{ code, message, data, requestId }`
+      - 列表类接口统一返回 `{ items, total, page, pageSize }`
+  version: 1.0.0
+  contact:
+    name: GenAI-ELM Team
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+  - url: https://api.genai-elm.example.com/api/v1
+    description: Production
+
+tags:
+  - name: auth
+    description: 鉴权 (登录/登出/刷新)
+  - name: devices
+    description: 设备主数据
+  - name: work-orders
+    description: 工单生命周期
+  - name: alerts
+    description: 告警
+  - name: spare-parts
+    description: 备件 / 采购
+  - name: kb
+    description: 知识库
+  - name: copilot
+    description: AI Copilot (流式)
+  - name: simulation
+    description: 仿真引擎 (P11-1)
+
+security:
+  - bearerAuth: []
+
+paths:
+  # ===== 鉴权 =====
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: 登录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginPayload' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/LoginResponse' }
+  /auth/refresh:
+    post:
+      tags: [auth]
+      security: []
+      summary: 刷新 access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        required: [accessToken, refreshToken, expiresIn]
+                        properties:
+                          accessToken: { type: string }
+                          refreshToken: { type: string }
+                          expiresIn: { type: integer, description: "秒" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: 登出 (吊销 refresh token)
+      responses:
+        '204': { description: 成功 }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: 当前用户信息
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        allOf:
+                          - $ref: '#/components/schemas/AuthUser'
+                          - type: object
+                            properties:
+                              permissions:
+                                type: array
+                                items: { type: string }
+
+  # ===== 设备 =====
+  /devices:
+    get:
+      tags: [devices]
+      summary: 设备列表 (分页 + 过滤)
+      parameters:
+        - in: query
+          name: workshop
+          schema: { type: string }
+        - in: query
+          name: line
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { $ref: '#/components/schemas/DeviceStatus' }
+        - in: query
+          name: minScore
+          schema: { type: integer }
+        - in: query
+          name: maxScore
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Page_Device' }
+    post:
+      tags: [devices]
+      summary: 新增设备
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Device' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Device' }
+  /devices/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    get:
+      tags: [devices]
+      summary: 设备详情
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Device' }
+    patch:
+      tags: [devices]
+      summary: 局部更新
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Device' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Device' }
+    delete:
+      tags: [devices]
+      summary: 删除
+      responses:
+        '204': { description: 成功 }
+
+  # ===== 工单 =====
+  /work-orders:
+    get:
+      tags: [work-orders]
+      summary: 工单列表
+      parameters:
+        - in: query
+          name: status
+          schema: { $ref: '#/components/schemas/WorkOrderStatus' }
+        - in: query
+          name: priority
+          schema: { $ref: '#/components/schemas/WorkOrderPriority' }
+        - in: query
+          name: device
+          schema: { type: string }
+        - in: query
+          name: assignee
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, default: 20 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Page_WorkOrder' }
+    post:
+      tags: [work-orders]
+      summary: 创建工单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWorkOrderPayload' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+  /work-orders/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    get:
+      tags: [work-orders]
+      summary: 详情
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+    patch:
+      tags: [work-orders]
+      summary: 局部更新
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkOrder' }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+  /work-orders/{id}/assign:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 派工
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assignee]
+              properties:
+                assignee: { type: string }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+  /work-orders/{id}/start:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 开始执行
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+  /work-orders/{id}/submit-verify:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 提交验收
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { type: string }
+                partsUsed:
+                  type: array
+                  items:
+                    type: object
+                    required: [partKey, qty]
+                    properties:
+                      partKey: { type: string }
+                      qty: { type: integer }
+                costActual: { type: number }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/WorkOrder' }
+  /work-orders/{id}/verify:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 验收通过
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verifier]
+              properties:
+                verifier: { type: string }
+                note: { type: string }
+      responses:
+        '200':
+          description: 成功
+  /work-orders/{id}/reject-verify:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 验收退回
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verifier, note]
+              properties:
+                verifier: { type: string }
+                note: { type: string }
+      responses:
+        '200':
+          description: 成功
+  /work-orders/{id}/cancel:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    post:
+      tags: [work-orders]
+      summary: 取消
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: 成功
+
+  # ===== 告警 =====
+  /alerts:
+    get:
+      tags: [alerts]
+      summary: 告警列表
+      parameters:
+        - in: query
+          name: level
+          schema: { $ref: '#/components/schemas/AlertLevel' }
+        - in: query
+          name: device
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50 }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Page_AlertItem' }
+  /alerts/{key}/ack:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema: { type: string }
+    post:
+      tags: [alerts]
+      summary: 确认告警
+      responses:
+        '204': { description: 成功 }
+
+  # ===== 备件 =====
+  /spare-parts:
+    get:
+      tags: [spare-parts]
+      summary: 备件列表
+      parameters:
+        - in: query
+          name: device
+          schema: { type: string }
+        - in: query
+          name: lowStock
+          schema: { type: boolean }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/Page_SparePart' }
+  /spare-parts/{key}/purchase:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema: { type: string }
+    post:
+      tags: [spare-parts]
+      summary: 创建采购单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [qty]
+              properties:
+                qty: { type: integer }
+                supplier: { type: string }
+      responses:
+        '200':
+          description: 成功
+
+  # ===== 知识库 =====
+  /kb/documents:
+    get:
+      tags: [kb]
+      summary: 文档列表
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        '200':
+          description: 成功
+    post:
+      tags: [kb]
+      summary: 上传文档 (multipart)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary }
+                name: { type: string }
+                type: { type: string }
+      responses:
+        '200':
+          description: 成功
+  /kb/qa:
+    get:
+      tags: [kb]
+      summary: 问答列表
+      responses:
+        '200':
+          description: 成功
+    post:
+      tags: [kb]
+      summary: 新增问答
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QAEntry' }
+      responses:
+        '200':
+          description: 成功
+  /kb/qa/{key}/approve:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema: { type: string }
+    post:
+      tags: [kb]
+      summary: 审核通过
+      responses:
+        '204': { description: 成功 }
+  /kb/qa/{key}/reject:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema: { type: string }
+    post:
+      tags: [kb]
+      summary: 审核拒绝
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '204': { description: 成功 }
+
+  # ===== Copilot =====
+  /copilot/chat:
+    post:
+      tags: [copilot]
+      summary: Copilot 对话 (SSE 流式)
+      description: |
+        服务器在响应 Content-Type: text/event-stream 时, 逐 chunk 推送 JSON
+        事件, 每条以 \n\n 结尾. data 字段为 CopilotChatChunk JSON.
+        最后一条为 `{ type: 'done' }` 或 `{ type: 'error' }`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopilotChatPayload' }
+      responses:
+        '200':
+          description: 成功 (SSE 或 一次性 JSON)
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                example: |
+                  data: {"type":"step","label":"召回","detail":"搜 3 篇"}
+                  \n\n
+                  data: {"type":"delta","content":"该设备健康分持续下降..."}
+                  \n\n
+                  data: {"type":"done","citations":[{"source":"KB-001","page":3}]}
+                  \n\n
+  /copilot/feedback:
+    post:
+      tags: [copilot]
+      summary: 用户反馈
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messageId, rating]
+              properties:
+                messageId: { type: string }
+                rating: { type: string, enum: [positive, negative] }
+                reason: { type: string }
+                text: { type: string }
+      responses:
+        '204': { description: 成功 }
+  /copilot/history:
+    get:
+      tags: [copilot]
+      summary: 历史消息
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/ChatMessage' }
+
+  # ===== 仿真引擎 =====
+  /simulation/run:
+    post:
+      tags: [simulation]
+      summary: 启动一次仿真
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device: { type: string }
+                scenario: { type: string }
+                durationSec: { type: integer }
+      responses:
+        '200':
+          description: 成功
+  /simulation/scenarios:
+    get:
+      tags: [simulation]
+      summary: 场景列表
+      responses:
+        '200':
+          description: 成功
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    ApiEnvelope:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          description: 业务码, 0=成功
+        message:
+          type: string
+        requestId: { type: string }
+        data: {}
+
+    Page_Device:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Device' }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+
+    Page_WorkOrder:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/WorkOrder' }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+
+    Page_AlertItem:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AlertItem' }
+
+    Page_SparePart:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SparePart' }
+
+    # 业务实体 ----
+    LoginPayload:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+
+    LoginResponse:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, user]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn:
+          type: integer
+          description: 相对秒数
+        user: { $ref: '#/components/schemas/AuthUser' }
+
+    AuthUser:
+      type: object
+      required: [username, name, role, loginTime]
+      properties:
+        username: { type: string }
+        name: { type: string }
+        role:
+          type: string
+          enum: [admin, engineer, operator, viewer]
+        loginTime:
+          type: integer
+          format: int64
+          description: 登录时间戳 (ms)
+
+    DeviceStatus:
+      type: string
+      enum: [running, warning, stopped, maintenance]
+
+    Device:
+      type: object
+      required: [id, name, workshop, line, status, healthScore]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        workshop: { type: string }
+        line: { type: string }
+        status: { $ref: '#/components/schemas/DeviceStatus' }
+        healthScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        model: { type: string }
+        manufacturer: { type: string }
+        installedAt: { type: integer, format: int64 }
+        lastMaintenanceAt: { type: integer, format: int64 }
+        totalRuntimeHours: { type: number }
+        sensors:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              unit: { type: string }
+              value: { type: number }
+              threshold:
+                type: object
+                properties:
+                  min: { type: number }
+                  max: { type: number }
+        oee:
+          type: object
+          properties:
+            availability: { type: number }
+            performance: { type: number }
+            quality: { type: number }
+            oee: { type: number }
+
+    WorkOrderStatus:
+      type: string
+      enum: [pending, assigned, in_progress, verified, closed, cancelled]
+
+    WorkOrderPriority:
+      type: string
+      enum: [high, medium, low]
+
+    WorkOrderType:
+      type: string
+      enum: [repair, maintenance, inspection]
+
+    WorkOrder:
+      type: object
+      required: [id, device, type, priority, status, description, createdTime]
+      properties:
+        id: { type: string }
+        device: { type: string }
+        type: { $ref: '#/components/schemas/WorkOrderType' }
+        priority: { $ref: '#/components/schemas/WorkOrderPriority' }
+        status: { $ref: '#/components/schemas/WorkOrderStatus' }
+        description: { type: string }
+        creator: { type: string }
+        assignee: { type: string }
+        createdTime: { type: integer, format: int64 }
+        startedTime: { type: integer, format: int64 }
+        finishedTime: { type: integer, format: int64 }
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        resolution: { type: string }
+        costActual: { type: number }
+        partsUsed:
+          type: array
+          items:
+            type: object
+            properties:
+              partKey: { type: string }
+              qty: { type: integer }
+        reservedParts:
+          type: array
+          items:
+            type: object
+            properties:
+              partKey: { type: string }
+              qty: { type: integer }
+        linkedKb:
+          type: array
+          items: { type: string }
+        relatedAlertKey: { type: string }
+        activities:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              type:
+                type: string
+                enum: [comment, status, progress, system, link]
+              actor: { type: string }
+              text: { type: string }
+              time: { type: integer, format: int64 }
+              progress: { type: integer }
+
+    CreateWorkOrderPayload:
+      type: object
+      required: [device, type, priority, description, creator]
+      properties:
+        device: { type: string }
+        type: { $ref: '#/components/schemas/WorkOrderType' }
+        priority: { $ref: '#/components/schemas/WorkOrderPriority' }
+        description: { type: string }
+        creator: { type: string }
+        relatedAlertKey: { type: string }
+        reservedParts:
+          type: array
+          items:
+            type: object
+            properties:
+              partKey: { type: string }
+              qty: { type: integer }
+
+    AlertLevel:
+      type: string
+      enum: [info, warning, critical]
+
+    AlertItem:
+      type: object
+      required: [key, device, level, message, ts]
+      properties:
+        key: { type: string }
+        device: { type: string }
+        level: { $ref: '#/components/schemas/AlertLevel' }
+        message: { type: string }
+        ts: { type: integer, format: int64 }
+        ack: { type: boolean }
+        workOrderKey: { type: string }
+
+    SparePart:
+      type: object
+      required: [key, name, stock, safetyStock]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        compatibleDevices:
+          type: array
+          items: { type: string }
+        stock: { type: integer }
+        safetyStock: { type: integer }
+        unit: { type: string }
+        purchaseOrder:
+          type: object
+          properties:
+            qty: { type: integer }
+            supplier: { type: string }
+            currentStage:
+              type: string
+              enum: [requested, quoted, ordered, shipping, received]
+            history:
+              type: array
+              items:
+                type: object
+                properties:
+                  stage: { type: string }
+                  time: { type: integer, format: int64 }
+                  operator: { type: string }
+                  note: { type: string }
+
+    KbDocument:
+      type: object
+      properties:
+        key: { type: string }
+        name: { type: string }
+        type: { type: string }
+        size: { type: integer }
+        uploadedAt: { type: integer, format: int64 }
+        uploader: { type: string }
+        status: { type: string, enum: [active, archived] }
+
+    QAEntry:
+      type: object
+      required: [key, question, answer, category, status]
+      properties:
+        key: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        category: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [draft, approved, rejected] }
+        submitter: { type: string }
+        createdAt: { type: integer, format: int64 }
+
+    ChatMessage:
+      type: object
+      required: [id, role, content, ts]
+      properties:
+        id: { type: string }
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content: { type: string }
+        ts: { type: integer, format: int64 }
+        citations:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: string }
+              page: { type: integer }
+              excerpt: { type: string }
+
+    CopilotChatPayload:
+      type: object
+      required: [query]
+      properties:
+        query: { type: string }
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              role: { type: string }
+              content: { type: string }
+        deviceHint: { type: string }

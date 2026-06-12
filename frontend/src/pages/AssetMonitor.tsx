@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { ColumnsType } from 'antd/es/table';
-import { useDevices } from '../store';
+import { useDevices } from '../store/selectors';
 import type { Device, DeviceStatus } from '../types';
 import EmptyState from '../components/common/EmptyState';
 
@@ -87,7 +87,7 @@ const AssetMonitor: React.FC = () => {
       key: 'status',
       render: (_, record) => {
         const config = STATUS_MAP[record.status];
-        return <Badge status={config.color as any} text={config.text} />;
+        return <Badge status={config.color as 'default' | 'processing' | 'success' | 'error' | 'warning'} text={config.text} />;
       },
     },
     {

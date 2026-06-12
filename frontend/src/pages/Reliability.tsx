@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card, Statistic, Progress, Table, Tag, Alert, Space } from 'antd';
 import {
   TrendingUp, TrendingDown, Activity, Clock, Wrench,
   DollarSign, AlertTriangle, Target, BarChart3
 } from 'lucide-react';
-import { useDevices, useWorkOrders, useAlerts } from '../store';
+import { useDevices, useWorkOrders, useAlerts } from '../store/selectors';
 import type { Device } from '../types';
 import ReactECharts from 'echarts-for-react';
 
@@ -73,12 +73,15 @@ const Reliability: React.FC = () => {
   const worstDevices = [...metrics].sort((a, b) => a.availability - b.availability).slice(0, 5);
   const bestDevices = [...metrics].sort((a, b) => b.availability - a.availability).slice(0, 3);
 
+  // 预生成 30 天随机扰动 (useMemo 内不能调用 Math.random)
+  const [trendNoise] = useState<number[]>(() => Array.from({ length: 30 }, () => Math.random() - 0.5));
+
   // ===== 4. 30 天可用率趋势 (基于当前数据小幅扰动生成示例) =====
   const trendData = useMemo(() => {
     return Array.from({ length: 30 }, (_, i) => {
       const day = i + 1;
       // 越靠近今天越接近当前可用率
-      const noise = (Math.sin(i / 3) * 1.5) + (Math.random() - 0.5) * 1.0;
+      const noise = (Math.sin(i / 3) * 1.5) + trendNoise[i] * 1.0;
       const value = Math.max(70, Math.min(99, avgAvailability + noise + (i < 10 ? 0.5 : -0.2)));
       return {
         day: `${day}日`,
@@ -86,7 +89,7 @@ const Reliability: React.FC = () => {
         target: 95,
       };
     });
-  }, [avgAvailability]);
+  }, [avgAvailability, trendNoise]);
 
   // ===== 5. 故障根因分布 (从工单描述提取关键字) =====
   const rootCauseData = useMemo(() => {
@@ -111,7 +114,7 @@ const Reliability: React.FC = () => {
   const columns = [
     {
       title: '设备', dataIndex: ['device', 'id'], key: 'id',
-      render: (_: any, r: ReliabilityMetrics) => (
+      render: (_: unknown, r: ReliabilityMetrics) => (
         <div>
           <div className="font-medium text-slate-800">{r.device.id}</div>
           <div className="text-xs text-slate-500">{r.device.name}</div>
@@ -255,7 +258,7 @@ const Reliability: React.FC = () => {
               yAxis: { type: 'category', data: rootCauseData.map(d => d.name), axisLabel: { fontSize: 11 } },
               series: [{
                 type: 'bar', data: rootCauseData.map(d => d.value),
-                itemStyle: { color: (p: any) => ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#94a3b8'][p.dataIndex % 6], borderRadius: [0, 4, 4, 0] },
+                itemStyle: { color: (p: { dataIndex: number }) => ['#ef4444', '#f59e0b', '#3b82f6', '#8b5cf6', '#10b981', '#94a3b8'][p.dataIndex % 6], borderRadius: [0, 4, 4, 0] },
               }],
             }}
           />
@@ -311,7 +314,7 @@ const Reliability: React.FC = () => {
       <Card title={<><Wrench size={16} className="inline mr-1" />全设备可靠性明细</>}>
         <Table
           dataSource={metrics}
-          columns={columns as any}
+          columns={columns}
           rowKey={(r) => r.device.id}
           size="middle"
           pagination={{ pageSize: 8 }}

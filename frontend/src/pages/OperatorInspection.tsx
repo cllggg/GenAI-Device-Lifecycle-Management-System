@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
-import { Card, Checkbox, Button, Tag, Modal, Input, Space, Progress, Empty, message, Tooltip, Statistic } from 'antd';
+import React, { useState, useMemo } from 'react';
+import { Card, Checkbox, Button, Tag, Modal, Space, Progress, message, Tooltip, Statistic, Timeline, Badge } from 'antd';
 import {
-  CheckSquare, Square, Camera, Mic, Clock, User, Package,
-  ChevronRight, AlertCircle, CheckCircle2, Send
+  CheckSquare, Camera, Mic, Clock, Package,
+  AlertCircle, CheckCircle2, Send, Wrench, History
 } from 'lucide-react';
-import { useAuth } from '../store';
+import { useStore, useWorkOrders } from '../store/selectors';
+import { useCurrentUser } from '../hooks/useAuth';
+import { useResponsive } from '../hooks/useResponsive';
+import EmptyState from '../components/common/EmptyState';
 
 interface InspectionItem {
   id: string;
@@ -41,16 +44,28 @@ const CATEGORY_COLORS: Record<InspectionItem['category'], string> = {
 };
 
 const OperatorInspection: React.FC = () => {
-  const auth = useAuth();
+  const auth = useCurrentUser();
+  const { isMobile, isTouch } = useResponsive();
+  const touchMode = isMobile || isTouch;
+  const { addWorkOrder } = useStore();
+  const allWorkOrders = useWorkOrders();
   const [items, setItems] = useState<InspectionItem[]>(SEED_INSPECTIONS);
   const [activeItem, setActiveItem] = useState<InspectionItem | null>(null);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
-  const [noteText, setNoteText] = useState('');
+  const [submittedToday, setSubmittedToday] = useState<{ time: string; count: number; abnormal: number } | null>(null);
 
   const doneCount = items.filter(i => i.done).length;
   const abnormalCount = items.filter(i => i.abnormal).length;
   const progressPercent = Math.round(doneCount / items.length * 100);
+
+  // 按设备分组的进行中工单 (联动)
+  const relatedWorkOrders = useMemo(() => {
+    const devices = new Set(items.map(i => i.device));
+    return allWorkOrders.filter(
+      w => devices.has(w.device.split(' ')[0]) && ['pending', 'assigned', 'in_progress', 'verified'].includes(w.status),
+    );
+  }, [allWorkOrders, items]);
 
   const toggleDone = (id: string) => {
     setItems(prev => prev.map(i => i.id === id ? { ...i, done: !i.done } : i));
@@ -60,7 +75,7 @@ const OperatorInspection: React.FC = () => {
     setItems(prev => prev.map(i => {
       if (i.id === id) {
         const newAbnormal = !i.abnormal;
-        if (newAbnormal) message.warning('已标记异常，系统将自动创建维修工单');
+        if (newAbnormal) message.warning('已标记异常，提交后系统将自动创建维修工单');
         return { ...i, abnormal: newAbnormal };
       }
       return i;
@@ -96,24 +111,54 @@ const OperatorInspection: React.FC = () => {
   };
 
   const handleSubmit = () => {
+    const doSubmit = () => {
+      const now = new Date();
+      const nowStr = now.toISOString().replace('T', ' ').slice(0, 16);
+      // 1) 为每个异常项创建工单
+      const abnormalItems = items.filter(i => i.abnormal);
+      abnormalItems.forEach(item => {
+        addWorkOrder({
+          device: item.device,
+          type: 'repair',
+          priority: item.category === '安全' ? 'high' : 'medium',
+          status: 'pending',
+          creator: auth?.name || '当前用户',
+          assignee: '待指派',
+          description: `点检发现异常: ${item.task}${item.note ? `\n备注: ${item.note}` : ''}${item.voiceNote ? `\n语音: ${item.voiceNote}` : ''}${item.photo ? '\n[现场照片已上传]' : ''}`,
+        });
+      });
+      // 2) 全部完成时也生成一张"巡检记录"工单 (低优先级，已验收关闭)
+      if (abnormalItems.length === 0) {
+        addWorkOrder({
+          device: items[0]?.device || '通用',
+          type: 'inspection',
+          priority: 'low',
+          status: 'closed',
+          creator: auth?.name || '当前用户',
+          assignee: auth?.name || '当前用户',
+          description: `日常点检完成 (${items.length} 项全部通过)`,
+          resolution: '日常点检全部通过，设备状态正常。',
+          verifier: auth?.name || '当前用户',
+          verificationNote: '点检报告已自动归档',
+        });
+      }
+      message.success(`✅ 点检报告已提交，共 ${items.length} 项`);
+      if (abnormalItems.length > 0) {
+        message.warning(`已自动创建 ${abnormalItems.length} 张维修工单，可在「工单管理」中查看`, 4);
+      }
+      setSubmittedToday({ time: nowStr, count: items.length, abnormal: abnormalItems.length });
+    };
+
     if (doneCount < items.length) {
       Modal.confirm({
         title: '部分项目未完成',
         content: `已完成 ${doneCount}/${items.length} 项，${abnormalCount} 项标记异常。是否仍要提交？`,
         okText: '继续提交',
         cancelText: '继续检查',
-        onOk: () => {
-          message.success('点检报告已提交，主管可在 Dashboard 查收');
-          if (abnormalCount > 0) {
-            message.warning(`已自动创建 ${abnormalCount} 张维修工单`, 3);
-          }
-        },
+        onOk: doSubmit,
       });
     } else {
-      message.success('✅ 全部点检完成！报告已自动归档');
-      if (abnormalCount > 0) {
-        message.warning(`已自动创建 ${abnormalCount} 张维修工单`, 3);
-      }
+      doSubmit();
     }
   };
 
@@ -127,7 +172,7 @@ const OperatorInspection: React.FC = () => {
             {auth ? `${auth.name} - 班前点检 (${new Date().toLocaleDateString('zh-CN')})` : '班前点检'}
           </p>
         </div>
-        <Button type="primary" size="large" icon={<Send size={16} />} onClick={handleSubmit}>
+        <Button type="primary" size={touchMode ? 'large' : 'large'} icon={<Send size={16} />} onClick={handleSubmit} block={touchMode}>
           提交点检报告
         </Button>
       </div>
@@ -183,20 +228,70 @@ const OperatorInspection: React.FC = () => {
         />
       </Card>
 
+      {/* 关联工单 + 提交记录 联动面板 */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card
+          title={<><Wrench size={16} className="inline mr-1" />关联工单 (实时联动)</>}
+          extra={relatedWorkOrders.length > 0 && <Badge count={relatedWorkOrders.length} />}
+        >
+          {relatedWorkOrders.length > 0 ? (
+            <div className="space-y-2 max-h-56 overflow-auto pr-1">
+              {relatedWorkOrders.map(w => (
+                <div key={w.id} className="p-2 border border-slate-200 rounded hover:border-blue-300 transition-colors">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Tag color={w.priority === 'high' ? 'red' : w.priority === 'medium' ? 'orange' : 'blue'} className="!m-0">
+                      {w.id}
+                    </Tag>
+                    <Tag className="!m-0">{w.status}</Tag>
+                    <span className="text-xs text-slate-500">→ {w.assignee}</span>
+                  </div>
+                  <div className="text-sm text-slate-700 line-clamp-1">{w.description}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState description="当前设备无进行中的工单" />
+          )}
+        </Card>
+
+        <Card title={<><History size={16} className="inline mr-1" />本次提交记录</>}>
+          {submittedToday ? (
+            <Timeline
+              items={[
+                { color: 'green', children: <span className="text-sm">点检报告已提交 ({submittedToday.count} 项)</span> },
+                ...(submittedToday.abnormal > 0
+                  ? [{ color: 'red', children: <span className="text-sm">已自动创建 <b>{submittedToday.abnormal}</b> 张维修工单</span> }]
+                  : [{ color: 'blue', children: <span className="text-sm">全部通过，设备状态正常</span> }]),
+                { color: 'gray', children: <span className="text-xs text-slate-500">提交时间: {submittedToday.time}</span> },
+              ]}
+            />
+          ) : (
+            <div className="text-center py-8 text-slate-400 text-sm">尚未提交本次点检</div>
+          )}
+        </Card>
+      </div>
+
       {/* 点检列表 */}
       <Card title={<><Package size={16} className="inline mr-1" />点检任务清单 (按设备分组)</>}>
         {items.length === 0 ? (
-          <Empty description="今日点检任务为空" />
+          <EmptyState description="今日点检任务为空" />
         ) : (
           <Space className="w-full" style={{ flexDirection: 'column' }} size="small">
             {items.map(item => (
               <div
                 key={item.id}
-                className={`flex items-center gap-3 p-3 border rounded-lg transition-colors ${
+                className={`flex items-center gap-3 ${touchMode ? 'p-4' : 'p-3'} border rounded-lg transition-colors ${
                   item.done ? 'bg-green-50 border-green-200' :
                   item.abnormal ? 'bg-red-50 border-red-200' :
                   'bg-white border-slate-200 hover:border-blue-300'
                 }`}
+                onClick={(e) => {
+                  // 移动端整行可点 → 拍照
+                  if (touchMode && (e.target as HTMLElement).closest('button,.ant-checkbox,input')) return;
+                  setActiveItem(item);
+                  setPhotoModalOpen(true);
+                }}
+                style={touchMode ? { cursor: 'pointer' } : undefined}
               >
                 <Checkbox
                   checked={item.done}
@@ -219,30 +314,33 @@ const OperatorInspection: React.FC = () => {
                     {item.abnormal && <Tag color="red" className="!m-0">异常</Tag>}
                   </div>
                 </div>
-                <Space size="small">
+                <Space size="small" wrap={touchMode}>
                   <Tooltip title="拍照留证">
                     <Button
-                      size="small" icon={<Camera size={14} />}
+                      size={touchMode ? 'middle' : 'small'}
+                      icon={<Camera size={touchMode ? 16 : 14} />}
                       onClick={() => { setActiveItem(item); setPhotoModalOpen(true); }}
                       type={item.photo ? 'primary' : 'default'}
                       ghost={!!item.photo}
-                    />
+                    >{touchMode && (item.photo ? '已拍' : '拍照')}</Button>
                   </Tooltip>
                   <Tooltip title="语音备注">
                     <Button
-                      size="small" icon={<Mic size={14} />}
+                      size={touchMode ? 'middle' : 'small'}
+                      icon={<Mic size={touchMode ? 16 : 14} />}
                       onClick={() => { setActiveItem(item); setVoiceModalOpen(true); }}
                       type={item.voiceNote ? 'primary' : 'default'}
                       ghost={!!item.voiceNote}
-                    />
+                    >{touchMode && '语音'}</Button>
                   </Tooltip>
                   <Tooltip title="标记异常 → 自动派工">
                     <Button
-                      size="small" icon={<AlertCircle size={14} />}
+                      size={touchMode ? 'middle' : 'small'}
+                      icon={<AlertCircle size={touchMode ? 16 : 14} />}
                       onClick={() => toggleAbnormal(item.id)}
                       type={item.abnormal ? 'primary' : 'default'}
                       danger={!item.abnormal}
-                    />
+                    >{touchMode && (item.abnormal ? '已异常' : '异常')}</Button>
                   </Tooltip>
                 </Space>
               </div>

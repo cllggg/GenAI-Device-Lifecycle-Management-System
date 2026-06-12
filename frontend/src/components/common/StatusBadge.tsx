@@ -19,7 +19,7 @@ interface StatusBadgeProps {
 const StatusBadge: React.FC<StatusBadgeProps> = ({ value, variant = 'tag', map }) => {
   const config = map[value] || { color: 'default', text: value };
   if (variant === 'badge') {
-    return <Badge status={config.color as any} text={config.text} />;
+    return <Badge status={config.color as 'default' | 'processing' | 'success' | 'error' | 'warning'} text={config.text} />;
   }
   return <Tag color={config.color}>{config.text}</Tag>;
 };

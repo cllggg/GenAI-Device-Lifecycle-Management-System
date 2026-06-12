@@ -9,15 +9,25 @@ import {
   TYPE_LABELS, PRIORITY_LABELS, PRIORITY_COLORS, STATUS_LABELS, STATUS_COLORS,
 } from './labels';
 
-export interface WorkOrderTableActions {
+/**
+ * 抽屉内的操作按钮需要的 action 子集
+ *  - 表格用 7 个 (openDrawer 多一个"详情")
+ *  - 抽屉用 6 个 (无 openDrawer)
+ * P-rev 2.6: 拆出 DrawerActions 接口, 严格满足最小权限, 防止 drawer 误用 openDrawer
+ */
+export interface WorkOrderDrawerActions {
   openAssign:   (record: WorkOrder) => void;
-  openCancel:    (record: WorkOrder) => void;
-  handleStart:   (id: string) => void;
-  openSubmit:    (record: WorkOrder) => void;
-  openVerify:    (record: WorkOrder) => void;
-  openReject:    (record: WorkOrder) => void;
-  openDrawer:    (record: WorkOrder) => void;
+  openCancel:   (record: WorkOrder) => void;
+  handleStart:  (id: string) => void;
+  openSubmit:   (record: WorkOrder) => void;
+  openVerify:   (record: WorkOrder) => void;
+  openReject:   (record: WorkOrder) => void;
 }
+
+/** 表格需要 7 个 (DrawerActions + openDrawer) */
+export type WorkOrderTableActions = WorkOrderDrawerActions & {
+  openDrawer: (record: WorkOrder) => void;
+};
 
 interface WorkOrderTableProps {
   orders: WorkOrder[];

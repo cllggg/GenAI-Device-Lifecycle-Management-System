@@ -4,6 +4,8 @@
  *  - 登录审计 mock
  *  - 部门选项 / 模型选项等
  */
+import type { AlertLevel } from '../../types';
+import { ALERT_LEVEL_LABEL_BILINGUAL } from '../../constants/alertLevel';
 
 export interface NotifyChannelRow {
   key: string;
@@ -13,11 +15,20 @@ export interface NotifyChannelRow {
   sms: boolean;
 }
 
-export const NOTIFY_DEFAULT_ROWS: NotifyChannelRow[] = [
-  { key: '1', level: '紧急 (Critical)', app: true, email: true, sms: true },
-  { key: '2', level: '警告 (Warning)',  app: true, email: true, sms: false },
-  { key: '3', level: '提示 (Info)',     app: true, email: false, sms: false },
-];
+const DEFAULT_NOTIFY_MATRIX: Record<AlertLevel, { app: boolean; email: boolean; sms: boolean }> = {
+  critical: { app: true, email: true, sms: true },
+  warning:  { app: true, email: true, sms: false },
+  info:     { app: true, email: false, sms: false },
+};
+
+const ORDER: AlertLevel[] = ['critical', 'warning', 'info'];
+
+/** 从共享字典 + 默认矩阵派生 (避免硬编码 label) */
+export const NOTIFY_DEFAULT_ROWS: NotifyChannelRow[] = ORDER.map((level, i) => ({
+  key: String(i + 1),
+  level: ALERT_LEVEL_LABEL_BILINGUAL[level],
+  ...DEFAULT_NOTIFY_MATRIX[level],
+}));
 
 export const NOTIFY_LEVEL_COLORS: Record<string, string> = {
   '1': 'red',

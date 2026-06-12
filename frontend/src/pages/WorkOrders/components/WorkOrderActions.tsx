@@ -4,11 +4,12 @@ import {
   UserCheck, Ban, Play, Send, CheckCircle2, XCircle,
 } from 'lucide-react';
 import type { WorkOrder } from '../../../types';
-import type { WorkOrderTableActions } from './WorkOrderTable';
+import type { WorkOrderDrawerActions } from './WorkOrderTable';
 
 interface Props {
   order: WorkOrder;
-  actions: WorkOrderTableActions;
+  /** P-rev 2.6: 改用 DrawerActions, 不再需要 openDrawer */
+  actions: WorkOrderDrawerActions;
 }
 
 /**

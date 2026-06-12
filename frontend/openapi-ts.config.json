@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi-ts.dev/schema.json",
+  "input": "../backend/openapi.yaml",
+  "output": "src/service/generated",
+  "httpClient": {
+    "name": "fetch",
+    "useDefineForClassFields": true
+  },
+  "client": "react-query",
+  "schema": {
+    "type": "./src/types.gen.ts",
+    "case": "PascalCase"
+  },
+  "services": {
+    "name": "./src/services.gen.ts",
+    "case": "camelCase"
+  },
+  "debug": false,
+  "filter": {
+    "tags": []
+  },
+  "plugins": [
+    "@hey-api/sdk"
+  ]
+}

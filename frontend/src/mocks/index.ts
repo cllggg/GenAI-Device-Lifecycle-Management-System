@@ -80,19 +80,85 @@ export const SEED_WORK_ORDERS: WorkOrder[] = [
   {
     id: 'WO-20231025-01', device: 'CNC-001 立式加工中心',
     type: 'repair', priority: 'high', status: 'in_progress',
-    assignee: '张工', createdTime: '2023-10-25 09:30',
-    description: 'PHM 系统检测到主轴振动预警。',
+    creator: 'PHM 系统', assignee: '张工', createdTime: '2023-10-25 09:30',
+    startedTime: '2023-10-25 10:00',
+    slaDeadline: new Date(Date.now() - 1 * 3600 * 1000).toISOString(), // 已超时 1h (演示)
+    description: 'PHM 系统检测到主轴振动预警，振动值达到 12.4 mm/s，疑似轴承磨损。',
     history: [
-      { time: '2023-10-25 09:30', event: '系统创建 (PHM 报警)', color: 'green' },
-      { time: '2023-10-25 09:45', event: '已指派给 张工', color: 'blue' },
-      { time: '2023-10-25 10:00', event: '开始处理', color: 'gray' },
+      { time: '2023-10-25 09:30', event: '系统创建 (PHM 报警)', color: 'green', operator: 'PHM 系统' },
+      { time: '2023-10-25 09:45', event: '派工给 张工', color: 'cyan', operator: '调度员' },
+      { time: '2023-10-25 10:00', event: '开始执行', color: 'blue', operator: '张工' },
+    ],
+    activities: [
+      { id: 'A-001', time: '2023-10-25 10:05', actor: '张工', type: 'progress', content: '更新进度至 15%', progress: 15 },
+      { id: 'A-002', time: '2023-10-25 10:32', actor: '张工', type: 'comment', content: '到达现场,主轴有明显异响,疑似轴承滚道损伤。' },
+      { id: 'A-003', time: '2023-10-25 10:34', actor: '张工', type: 'mention', content: '@王厂长 这台设备急停锁需要解锁,流程麻烦走一下。', mentionedTo: ['王厂长'] },
+      { id: 'A-004', time: '2023-10-25 10:55', actor: '王厂长', type: 'comment', content: '已授权,使用 LOTO 标识 2023-1025-01。' },
+      { id: 'A-005', time: '2023-10-25 11:40', actor: '张工', type: 'attachment', content: '上传现场照片', attachment: { name: '主轴拆解-前.jpg', size: '1.8 MB' } },
+      { id: 'A-006', time: '2023-10-25 13:20', actor: '张工', type: 'progress', content: '更换主轴轴承 (SKF-6004),等待对中调试', progress: 65 },
     ],
   },
   {
     id: 'WO-20231024-05', device: 'ROBOT-03 协作机器人',
     type: 'maintenance', priority: 'medium', status: 'pending',
-    assignee: '待指派', createdTime: '2023-10-24 14:00',
-    description: '月度例行润滑保养。',
+    creator: '当前用户', assignee: '待指派', createdTime: '2023-10-24 14:00',
+    slaDeadline: new Date(Date.now() + 20 * 3600 * 1000).toISOString(),
+    description: '月度例行润滑保养，关节 1/2/3 需补充润滑脂。',
+  },
+  {
+    id: 'WO-20231023-08', device: 'CNC-002 立式加工中心',
+    type: 'repair', priority: 'medium', status: 'verified',
+    creator: '当前用户', assignee: '李工', createdTime: '2023-10-23 11:20',
+    assignedTime: '2023-10-23 11:35',
+    startedTime: '2023-10-23 14:00',
+    completedTime: '2023-10-24 09:30',
+    description: '主轴温度持续偏高 (>65°C)，需检查冷却系统。',
+    resolution: '已清洗冷却液滤网，更换冷却液 5L，试机温度降至 48°C，运行正常。',
+    partsUsed: [
+      { partName: '冷却液滤芯', qty: 1, unitPrice: 180 },
+      { partName: '主轴专用冷却液 (5L)', qty: 1, unitPrice: 350 },
+    ],
+    costActual: 530,
+    history: [
+      { time: '2023-10-23 11:20', event: '工单创建', color: 'blue', operator: '当前用户' },
+      { time: '2023-10-23 11:35', event: '派工给 李工', color: 'cyan', operator: '调度员' },
+      { time: '2023-10-23 14:00', event: '开始执行', color: 'blue', operator: '李工' },
+      { time: '2023-10-24 09:30', event: '提交验收', color: 'gold', operator: '李工' },
+    ],
+  },
+  {
+    id: 'WO-20231022-03', device: 'CONV-102 主传送带',
+    type: 'inspection', priority: 'low', status: 'closed',
+    creator: '当前用户', assignee: '王工', createdTime: '2023-10-22 08:00',
+    assignedTime: '2023-10-22 08:10',
+    startedTime: '2023-10-22 09:00',
+    completedTime: '2023-10-22 11:30',
+    verifiedTime: '2023-10-22 14:00',
+    closedTime: '2023-10-22 14:00',
+    verifier: '王厂长',
+    description: '例行月度巡检：检查电机、传送带张紧度、润滑状态。',
+    resolution: '巡检完成。电机温度正常 (45°C)，传送带张紧度合格，已补充润滑油。',
+    verificationNote: '巡检报告已确认，运行参数稳定。',
+    costActual: 0,
+    history: [
+      { time: '2023-10-22 08:00', event: '工单创建', color: 'blue', operator: '当前用户' },
+      { time: '2023-10-22 08:10', event: '派工给 王工', color: 'cyan', operator: '调度员' },
+      { time: '2023-10-22 09:00', event: '开始执行', color: 'blue', operator: '王工' },
+      { time: '2023-10-22 11:30', event: '提交验收', color: 'gold', operator: '王工' },
+      { time: '2023-10-22 14:00', event: '验收通过 · 巡检报告已确认', color: 'green', operator: '王厂长' },
+    ],
+  },
+  {
+    id: 'WO-20231021-02', device: 'PRESS-05 压力机',
+    type: 'repair', priority: 'high', status: 'assigned',
+    creator: 'PHM 系统', assignee: '张工', createdTime: '2023-10-21 16:20',
+    assignedTime: '2023-10-21 16:35',
+    slaDeadline: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
+    description: '液压系统压力波动 (±5%)，需检查液压泵和阀门。',
+    history: [
+      { time: '2023-10-21 16:20', event: '系统创建 (PHM 报警)', color: 'green', operator: 'PHM 系统' },
+      { time: '2023-10-21 16:35', event: '派工给 张工', color: 'cyan', operator: '调度员' },
+    ],
   },
 ];
 
@@ -195,6 +261,10 @@ export const SEED_SETTINGS: AppSettings = {
     { level: 'warning', app: true, email: true, sms: false },
     { level: 'info', app: true, email: false, sms: false },
   ],
+  touchMode: false,
+  sidebarCollapsed: false,
+  // P11-1: 实时仿真默认开启, 演示时数据会自动变化
+  simulationEnabled: true,
 };
 
 export const SEED_CHAT_MESSAGES: ChatMessage[] = [

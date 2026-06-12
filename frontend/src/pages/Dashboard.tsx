@@ -1,17 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Activity, AlertTriangle, CheckCircle, Clock, Zap, Flame, Timer, Wrench, ArrowRight } from 'lucide-react';
 import StatCard from '../components/StatCard';
 import RealTimeChart from '../components/RealTimeChart';
-import WorkshopScene from '../components/three/WorkshopScene';
-import { Tag, Table, Button } from 'antd';
+// P11-3: 3D 场景按需加载 (three.js 体积 1MB+, 首屏不必要)
+// UnifiedScene3D 仅在用户滚动到该区域时才请求, 减少首屏 JS
+const UnifiedScene3D = lazy(() => import('../components/three/UnifiedScene3D'));
+import { Tag, Table, Button, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useNavigate } from 'react-router-dom';
-import { useAlerts, useDevices, useWorkOrders, useAuth } from '../store';
+import { useAlerts, useDevices, useWorkOrders, useStore } from '../store/selectors';
+import { useCurrentUser } from '../hooks/useAuth';
+import { useDashboardKpis } from '../hooks/useDashboardKpis';
 import type { AlertItem } from '../types';
+import { ALERT_LEVEL_COLOR, ALERT_LEVEL_LABEL, ALERT_LEVEL_LABEL_EN } from '../constants/alertLevel';
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
-  const auth = useAuth();
+  const auth = useCurrentUser();
+  const store = useStore();
   const alerts = useAlerts();
   const devices = useDevices();
   const workOrders = useWorkOrders();
@@ -59,19 +65,11 @@ const Dashboard: React.FC = () => {
       title: '级别',
       dataIndex: 'level',
       key: 'level',
-      render: (level) => {
-        const colors: Record<string, string> = {
-          critical: 'error',
-          warning: 'warning',
-          info: 'processing',
-        };
-        const levelLabels: Record<string, string> = {
-          critical: '紧急',
-          warning: '警告',
-          info: '提示',
-        };
-        return <Tag color={colors[level]}>{levelLabels[level] || level.toUpperCase()}</Tag>;
-      },
+      render: (level: AlertItem['level']) => (
+        <Tag color={ALERT_LEVEL_COLOR[level]}>
+          {ALERT_LEVEL_LABEL[level] || ALERT_LEVEL_LABEL_EN[level]}
+        </Tag>
+      ),
     },
     {
       title: '操作',
@@ -80,12 +78,37 @@ const Dashboard: React.FC = () => {
         if (ignoredAlerts.has(record.key)) {
           return <span className="text-xs text-slate-400">已忽略</span>;
         }
+        // 已派工的告警显示工单跳转按钮
+        if (record.workOrderKey) {
+          return (
+            <div className="flex gap-1">
+              <Button size="small" type="default" onClick={() => navigate(`/work-orders`)}>
+                <span className="text-green-600">✓ 工单已派 {record.workOrderKey}</span>
+              </Button>
+            </div>
+          );
+        }
         return (
           <div className="flex gap-1">
             <Button
               size="small"
               type="primary"
-              onClick={() => navigate(`/work-orders?device=${record.device}&alert=${record.key}&msg=${encodeURIComponent(record.message)}`)}
+              onClick={() => {
+                // P2-3 全链路联动：直接在 store 中创建工单并反向关联告警
+                const newOrder = store.createWorkOrderFromAlert(record.key, {
+                  type: 'repair',
+                  priority: record.level === 'critical' ? 'high' : 'medium',
+                  description: `【由告警 ${record.key} 触发】${record.message}`,
+                  creator: auth?.username || '当前用户',
+                });
+                if (newOrder) {
+                  message.success(`已由告警 ${record.key} 自动创建工单 ${newOrder.id}`);
+                  navigate('/work-orders');
+                } else {
+                  // 兜底走 URL 预填
+                  navigate(`/work-orders?device=${record.device}&alert=${record.key}&msg=${encodeURIComponent(record.message)}`);
+                }
+              }}
             >
               一键派工
             </Button>
@@ -102,41 +125,23 @@ const Dashboard: React.FC = () => {
     },
   ];
 
-  // 派生 KPI
-  const onlineCount = devices.filter(d => d.status === 'running').length;
-  const warningCount = devices.filter(d => d.status === 'warning' || d.status === 'stopped').length;
-  const avgHealth = devices.length
-    ? Math.round(devices.reduce((s, d) => s + d.healthScore, 0) / devices.length)
-    : 0;
-  const criticalAlerts = alerts.filter(a => a.level === 'critical').length;
-
-  // 现场视角"作战指标" - 来自真实数据聚合
-  const activeAlerts = useMemo(() => alerts.filter(a => a.level === 'critical' || a.level === 'warning'), [alerts]);
-  const stoppedDevices = useMemo(() => devices.filter(d => d.status === 'stopped'), [devices]);
-
-  /** 估算停机损失：所有停机设备的小时单价 × 估算停机小时数 */
-  const downtimeLoss = useMemo(() => {
-    return stoppedDevices.reduce((sum, d) => {
-      // 假设平均已停机 1.5 小时（演示值）
-      return sum + (d.hourlyCost ?? 300) * 1.5;
-    }, 0);
-  }, [stoppedDevices]);
-
-  /** 待派工单 SLA 风险：状态为 pending 且优先级 high */
-  const pendingUrgentOrders = useMemo(() => workOrders.filter(o => o.status === 'pending' && o.priority === 'high').length, [workOrders]);
-  const inProgressOrders = workOrders.filter(o => o.status === 'in_progress').length;
-  const totalPowerKw = useMemo(() => devices.reduce((s, d) => s + (d.realtime?.powerKw ?? 0), 0), [devices]);
+  // 派生 KPI (P-rev 2.7: 集中到 useDashboardKpis hook)
+  const {
+    onlineCount, warningCount, avgHealth, stoppedCount,
+    criticalAlerts, activeAlerts, downtimeLoss,
+    pendingUrgentOrders, inProgressOrders, totalPowerKw,
+  } = useDashboardKpis(devices, alerts, workOrders);
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800">
+          <h2 className="text-2xl font-bold text-slate-800">
             {auth?.role === 'admin' ? '生产作战总览' :
              auth?.role === 'operator' ? '我的工作台' :
              '运维监控中心'}
-          </h1>
+          </h2>
           <p className="text-slate-500">
             {auth ? `欢迎，${auth.name}` : '车间状态实时监控'}
             {auth?.role === 'admin' && ' · 全局视角'}
@@ -146,16 +151,19 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="flex gap-2">
           {auth?.role && (
-            <span className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 ${
-              auth.role === 'admin' ? 'bg-purple-100 text-purple-700' :
-              auth.role === 'operator' ? 'bg-amber-100 text-amber-700' :
-              'bg-blue-100 text-blue-700'
-            }`}>
+            <span
+              className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 ${
+                auth.role === 'admin' ? 'bg-purple-100 text-purple-700' :
+                auth.role === 'operator' ? 'bg-amber-100 text-amber-700' :
+                'bg-blue-100 text-blue-700'
+              }`}
+              aria-label={`当前角色：${auth.role === 'admin' ? '管理员' : auth.role === 'operator' ? '操作员' : '工程师'}`}
+            >
               <span className={`w-2 h-2 rounded-full ${
                 auth.role === 'admin' ? 'bg-purple-500' :
                 auth.role === 'operator' ? 'bg-amber-500' :
                 'bg-blue-500'
-              }`}></span>
+              }`} aria-hidden="true"></span>
               {auth.role === 'admin' ? '管理员视图' : auth.role === 'operator' ? '操作员视图' : '工程师视图'}
             </span>
           )}
@@ -179,71 +187,74 @@ const Dashboard: React.FC = () => {
       )}
 
       {/* ===== 现场作战条：四块红黄绿一目了然 ===== */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" role="region" aria-label="关键指标概览">
         <button
           onClick={() => {
             const el = document.getElementById('alert-table');
             el?.scrollIntoView({ behavior: 'smooth' });
+            el?.focus();
           }}
           className="text-left bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-xl p-4 hover:shadow-md transition-shadow"
+          aria-label={`紧急告警 ${criticalAlerts} 条，活跃告警共 ${activeAlerts.length} 条，点击查看告警列表`}
         >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-red-700">
-              <Flame size={18} className={criticalAlerts > 0 ? 'animate-pulse' : ''} />
+              <Flame size={18} className={criticalAlerts > 0 ? 'animate-pulse' : ''} aria-hidden="true" />
               <span className="text-sm font-bold">紧急告警</span>
             </div>
-            <ArrowRight size={14} className="text-red-400" />
+            <ArrowRight size={14} className="text-red-400" aria-hidden="true" />
           </div>
-          <div className="text-3xl font-black text-red-700">
+          <div className="text-3xl font-black text-red-700" aria-hidden="true">
             {criticalAlerts}<span className="text-base text-red-500 font-medium ml-1">条紧急</span>
           </div>
-          <div className="text-xs text-red-600 mt-1">活跃告警 {activeAlerts.length} 条 · 待处理</div>
+          <div className="text-xs text-red-600 mt-1" aria-hidden="true">活跃告警 {activeAlerts.length} 条 · 待处理</div>
         </button>
 
-        <div className="text-left bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200 rounded-xl p-4">
+        <div className="text-left bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200 rounded-xl p-4" role="status" aria-label={`今日停机损失 ${Math.round(downtimeLoss).toLocaleString()} 元，${stoppedCount} 台设备停机中`}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-amber-700">
-              <Timer size={18} />
+              <Timer size={18} aria-hidden="true" />
               <span className="text-sm font-bold">停机损失 (今日)</span>
             </div>
           </div>
-          <div className="text-3xl font-black text-amber-700">
+          <div className="text-3xl font-black text-amber-700" aria-hidden="true">
             ¥{Math.round(downtimeLoss).toLocaleString()}
           </div>
-          <div className="text-xs text-amber-600 mt-1">{stoppedDevices.length} 台设备停机中</div>
+          <div className="text-xs text-amber-600 mt-1" aria-hidden="true">{stoppedCount} 台设备停机中</div>
         </div>
 
-        <div className="text-left bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4">
+        <div className="text-left bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-xl p-4" role="status" aria-label={`待派工单 ${workOrders.filter(o => o.status === 'pending').length} 单，紧急 ${pendingUrgentOrders} 单，进行中 ${inProgressOrders} 单`}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-blue-700">
-              <Wrench size={18} />
+              <Wrench size={18} aria-hidden="true" />
               <span className="text-sm font-bold">待派工单</span>
             </div>
             <button
               onClick={() => navigate('/work-orders')}
               className="text-xs text-blue-600 hover:underline"
+              aria-label="查看工单列表"
             >
               查看 →
             </button>
           </div>
-          <div className="text-3xl font-black text-blue-700">
+          <div className="text-3xl font-black text-blue-700" aria-hidden="true">
             {pendingUrgentOrders}<span className="text-base text-blue-500 font-medium ml-1">紧急</span>
             <span className="text-base text-slate-500 font-normal ml-2">/ {workOrders.filter(o => o.status === 'pending').length} 待处理</span>
           </div>
-          <div className="text-xs text-blue-600 mt-1">进行中 {inProgressOrders} 单</div>
+          <div className="text-xs text-blue-600 mt-1" aria-hidden="true">进行中 {inProgressOrders} 单</div>
         </div>
 
-        <div className="text-left bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 rounded-xl p-4">
+        <div className="text-left bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 rounded-xl p-4" role="status" aria-label={`实时能效 ${totalPowerKw.toFixed(1)} 千瓦，${devices.length} 台设备在线`}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 text-emerald-700">
-              <Zap size={18} />
+              <Zap size={18} aria-hidden="true" />
               <span className="text-sm font-bold">实时能效</span>
             </div>
           </div>
-          <div className="text-3xl font-black text-emerald-700">
+          <div className="text-3xl font-black text-emerald-700" aria-hidden="true">
             {totalPowerKw.toFixed(1)}<span className="text-base text-emerald-500 font-medium ml-1">kW</span>
           </div>
-          <div className="text-xs text-emerald-600 mt-1">{devices.length} 台设备在线</div>
+          <div className="text-xs text-emerald-600 mt-1" aria-hidden="true">{devices.length} 台设备在线</div>
         </div>
       </div>
 
@@ -279,21 +290,28 @@ const Dashboard: React.FC = () => {
         />
       </div>
 
+      {/* 车间 3D 全景 (P6-1 统一: 健康/状态/告警 三维可切换) */}
+      <Suspense fallback={<div className="h-[480px] flex items-center justify-center bg-slate-50 rounded-xl text-slate-400">3D 场景加载中...</div>}>
+        <UnifiedScene3D />
+      </Suspense>
+
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 3D Workshop Layout (2/3 width) */}
-        <div className="lg:col-span-2 rounded-lg overflow-hidden shadow-lg min-h-[400px] border border-white/5">
-          <WorkshopScene devices={devices} />
-        </div>
-
         {/* Real-time Alerts (1/3 width) */}
-        <div id="alert-table" className="bg-surface rounded-lg shadow-sm border border-border flex flex-col h-[400px]">
+        <section
+          id="alert-table"
+          tabIndex={-1}
+          aria-labelledby="alert-table-title"
+          aria-live="polite"
+          aria-atomic="false"
+          className="bg-surface rounded-lg shadow-sm border border-border flex flex-col h-[400px] focus:outline-none focus:ring-2 focus:ring-primary"
+        >
           <div className="p-4 border-b border-border flex justify-between items-center">
-            <h3 className="font-semibold text-slate-800 flex items-center gap-2">
-              <AlertTriangle size={18} className="text-warning" />
+            <h3 id="alert-table-title" className="font-semibold text-slate-800 flex items-center gap-2">
+              <AlertTriangle size={18} className="text-warning" aria-hidden="true" />
               实时活动警报
             </h3>
-            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold">
+            <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full font-bold" aria-label={`共 ${alerts.filter(a => !ignoredAlerts.has(a.key)).length} 条警报`}>
               {alerts.filter(a => !ignoredAlerts.has(a.key)).length} 条警报
             </span>
           </div>
@@ -305,16 +323,17 @@ const Dashboard: React.FC = () => {
                 pagination={false}
                 size="small"
                 rowKey="key"
+                aria-label="实时活动告警列表"
               />
             ) : (
-              <div className="p-8 text-center text-slate-400 text-sm">暂无警报，一切正常 ✅</div>
+              <div className="p-8 text-center text-slate-400 text-sm" role="status">暂无警报，一切正常 ✅</div>
             )}
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Bottom Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" role="region" aria-label="实时趋势图表">
         <RealTimeChart
           title="主轴负载监控 (CNC-001)"
           data={chartData}

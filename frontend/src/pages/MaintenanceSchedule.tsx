@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Card, Tag, Space, Tooltip, Button, Modal, Form, Select, Input, message, DatePicker, Segmented } from 'antd';
-import { Dayjs } from 'dayjs';
+import { Card, Tag, Space, Button, Modal, Form, Select, Input, message, DatePicker, Segmented } from 'antd';
 import {
   Calendar, Clock, Wrench, AlertCircle, ChevronLeft, ChevronRight,
   Plus, CalendarDays, ListFilter, Sparkles
 } from 'lucide-react';
-import { useDevices, useWorkOrders } from '../store';
+import { useDevices, useWorkOrders } from '../store/selectors';
 import ReactECharts from 'echarts-for-react';
 import dayjs from 'dayjs';
 
@@ -66,7 +65,7 @@ const MaintenanceSchedule: React.FC = () => {
       list.push({
         id: wo.id, device: wo.device, deviceName: device.name,
         startDay, duration,
-        type, priority: wo.priority as any,
+        type, priority: wo.priority,
         title: `${wo.id} - ${device.name}`,
         owner: wo.assignee,
       });
@@ -108,13 +107,10 @@ const MaintenanceSchedule: React.FC = () => {
 
   // ===== ECharts 甘特图 =====
   const ganttOption = useMemo(() => {
-    const baseTime = weekStart.valueOf();
     const yData: string[] = [];
-    const seriesData: any[] = [];
+    const seriesData: Array<{ value: [number, number, number, ScheduleItem]; itemStyle: { color: string; borderRadius: number } }> = [];
     items.forEach((item) => {
       yData.push(`${item.device} ${item.deviceName}`);
-      const startTime = baseTime + item.startDay * 24 * 60 * 60 * 1000;
-      const endTime = startTime + item.duration * 60 * 60 * 1000;
       seriesData.push({
         value: [item.startDay, yData.length - 1, item.duration, item],
         itemStyle: {
@@ -125,8 +121,9 @@ const MaintenanceSchedule: React.FC = () => {
     });
     return {
       tooltip: {
-        formatter: (p: any) => {
-          const it: ScheduleItem = p.data.value[3];
+        formatter: (p: unknown) => {
+          const params = p as { data: { value: [number, number, number, ScheduleItem] } };
+          const it: ScheduleItem = params.data.value[3];
           return `<b>${it.title}</b><br/>
             设备: ${it.device}<br/>
             类型: ${TYPE_LABELS[it.type]}<br/>
@@ -146,7 +143,7 @@ const MaintenanceSchedule: React.FC = () => {
         inverse: true,
       },
       series: [{
-        type: 'custom', renderItem: (_params: any, api: any) => {
+        type: 'custom', renderItem: (_params: unknown, api: { value: (i: number) => number; coord: (xy: [number, number]) => [number, number]; size: (xy: [number, number]) => [number, number]; style: () => unknown }) => {
           const dayIdx = api.value(0);
           const rowIdx = api.value(1);
           const duration = api.value(2);
@@ -167,7 +164,7 @@ const MaintenanceSchedule: React.FC = () => {
         data: seriesData,
       }],
     };
-  }, [items, weekStart, days]);
+  }, [items, days]);
 
   // 统计
   const stats = useMemo(() => ({
@@ -179,7 +176,7 @@ const MaintenanceSchedule: React.FC = () => {
   }), [items]);
 
   const handleCreate = () => {
-    createForm.validateFields().then(values => {
+    createForm.validateFields().then(() => {
       message.success('已加入排程');
       setCreateOpen(false);
       createForm.resetFields();
@@ -200,7 +197,7 @@ const MaintenanceSchedule: React.FC = () => {
         </div>
         <Space>
           <Segmented
-            value={view} onChange={(v) => setView(v as any)}
+            value={view} onChange={(v) => setView(v as 'Gantt' | 'List')}
             options={[{ label: '甘特图', value: 'Gantt' }, { label: '列表', value: 'List' }]}
           />
           <Button type="primary" icon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>

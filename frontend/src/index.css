@@ -55,13 +55,46 @@
   --primary-color: #2563EB; /* Fallback for inline styles if needed */
 }
 
+/* ============== Theme Tokens (Light is Default) ============== */
+:root,
+[data-theme='light'] {
+  --app-bg: #F8FAFC;            /* 页面背景 */
+  --app-bg-elevated: #FFFFFF;   /* 卡片/容器 */
+  --app-bg-subtle: #F1F5F9;     /* 次级背景/悬停 */
+  --app-text: #0F172A;          /* 主文字 */
+  --app-text-muted: #64748B;    /* 次文字 */
+  --app-border: #E2E8F0;        /* 边框 */
+  --app-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  --app-header-bg: rgba(255,255,255,0.85);
+}
+
+[data-theme='dark'] {
+  --app-bg: #0F172A;
+  --app-bg-elevated: #1E293B;
+  --app-bg-subtle: #334155;
+  --app-text: #F8FAFC;
+  --app-text-muted: #CBD5E1;   /* 暗色下用更亮的 slate-300 替代 slate-400, AA 4.5:1+ */
+  --app-border: #334155;
+  --app-shadow: 0 2px 4px rgba(0,0,0,0.25);
+  --app-header-bg: rgba(15,23,42,0.85);
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: var(--color-background);
-  color: var(--color-text-primary);
+  background-color: var(--app-bg);
+  color: var(--app-text);
   font-family: var(--font-sans);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* 全局主题色变量随 data-theme 切换 */
+[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 /* Glassmorphism Utilities */
@@ -97,3 +130,211 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* ============== 触控模式：按钮/菜单 hit-area 放大至 48px ============== */
+body.touch-mode .ant-btn {
+  min-height: 48px;
+  padding-left: 18px;
+  padding-right: 18px;
+  font-size: 15px;
+}
+body.touch-mode .ant-btn-sm {
+  min-height: 40px;
+  padding-left: 14px;
+  padding-right: 14px;
+}
+body.touch-mode .ant-btn-icon-only {
+  width: 48px;
+  height: 48px;
+}
+body.touch-mode .ant-input,
+body.touch-mode .ant-input-affix-wrapper {
+  min-height: 48px;
+  font-size: 16px; /* 防止 iOS 自动放大 */
+}
+body.touch-mode .ant-select-selector,
+body.touch-mode .ant-picker {
+  min-height: 48px !important;
+}
+body.touch-mode .ant-table-row > td {
+  padding-top: 16px !important;
+  padding-bottom: 16px !important;
+}
+body.touch-mode .ant-tabs-tab {
+  padding: 14px 18px !important;
+  font-size: 15px;
+}
+body.touch-mode .ant-pagination-item,
+body.touch-mode .ant-pagination-prev .ant-pagination-item-link,
+body.touch-mode .ant-pagination-next .ant-pagination-item-link {
+  min-width: 40px;
+  height: 40px;
+  line-height: 40px;
+}
+body.touch-mode .ant-tag {
+  font-size: 13px;
+  padding: 4px 10px;
+}
+
+/* ============== 车间大屏模式：全屏 + 1.2x 字号 ============== */
+body.kiosk-mode {
+  overflow: hidden;
+}
+body.kiosk-mode .ant-table-row > td {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+
+/* ============== 响应式工具类 ============== */
+/* 移动端：表格转为卡片式 */
+@media (max-width: 768px) {
+  .ant-table-pagination.ant-pagination {
+    flex-wrap: wrap;
+  }
+  .ant-modal {
+    max-width: calc(100vw - 16px) !important;
+    margin: 8px !important;
+  }
+  .ant-modal-content {
+    border-radius: 12px !important;
+  }
+}
+
+/* 平板：表格缩小内边距 */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .ant-table-row > td {
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+}
+
+/* 骨架屏闪光动画 */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============== 暗色模式对比度补丁 ==============
+   Tailwind 的 slate-500/slate-400/slate-600 在暗色背景下对比度不足 (WCAG AA 4.5:1)
+   通过属性选择器覆盖常见低对比度组合, 无需修改业务代码
+*/
+[data-theme='dark'] {
+  /* 次级文字从 slate-400/500 提升到 slate-300 (CBD5E1) */
+  .text-slate-500, .text-slate-600 {
+    color: #CBD5E1 !important;
+  }
+  .text-slate-400 {
+    color: #E2E8F0 !important;
+  }
+  /* 极浅文字 (已很亮, 略压一下) */
+  .text-slate-300 {
+    color: #F1F5F9 !important;
+  }
+  /* Tag/徽标背景 (绿/黄/红/蓝) 在暗色下压暗边框, 提升可读性 */
+  .bg-green-100, .bg-yellow-100, .bg-red-100, .bg-blue-100, .bg-orange-100 {
+    color: #1E293B !important;  /* 深底浅字 */
+  }
+  /* 滚动条 */
+  ::-webkit-scrollbar-thumb {
+    background: #475569;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #64748B;
+  }
+}
+
+/* ============== 可达性 (A11y) 增强 ============== */
+
+/* Skip-to-content: 跳过导航直达主体内容 */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 9999;
+  padding: 10px 18px;
+  background: var(--primary-color, #2563EB);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 8px;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: top 0.2s ease;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 8px;
+  outline: 3px solid #fbbf24;
+  outline-offset: 2px;
+}
+
+/* 统一焦点环：键盘用户可见，鼠标点击不打扰 */
+:focus {
+  outline: none;
+}
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="tab"]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.ant-btn:focus-visible,
+.ant-input:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+[data-theme='dark'] :focus-visible,
+[data-theme='dark'] button:focus-visible,
+[data-theme='dark'] a:focus-visible {
+  outline-color: #60A5FA;
+}
+
+/* 屏幕阅读器专用：仅可被读屏软件访问 */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* 尊重用户的"减少动画"偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 高对比度模式：增强边框与文字对比 */
+@media (prefers-contrast: more) {
+  :root {
+    --app-border: #475569;
+    --app-text-muted: #334155;
+  }
+  [data-theme='dark'] {
+    --app-border: #94A3B8;
+    --app-text-muted: #CBD5E1;
+  }
+  .ant-btn {
+    border-width: 2px !important;
+  }
+}
+
+/* 触控模式：增强焦点环可见度（车间大屏用户多为触控） */
+body.touch-mode :focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
