@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Drawer, Form, Timeline, message,
   Steps, Alert, Descriptions, Card, Button, Tag, Badge, Space,
@@ -102,30 +102,30 @@ const WorkOrders: React.FC = () => {
   }, [selectedOrder]);
 
   // === 操作处理 ===
-  const openDrawer = (record: WorkOrder) => {
+  const openDrawer = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     setIsDrawerOpen(true);
     setAiAnalysis(null);
     form.resetFields();
-  };
+  }, [form]);
 
-  const closeDrawer = () => {
+  const closeDrawer = useCallback(() => {
     setIsDrawerOpen(false);
     setAiAnalysis(null);
     form.resetFields();
     setPartsUsed([]);
-  };
+  }, [form]);
 
-  const handleStart = (id: string) => {
+  const handleStart = useCallback((id: string) => {
     startWorkOrder(id, '当前用户');
     message.success('已开始执行工单');
-  };
+  }, [startWorkOrder]);
 
-  const openAssign = (record: WorkOrder) => {
+  const openAssign = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     assignForm.resetFields();
     stepModalActions.open('assign');
-  };
+  }, [assignForm, stepModalActions]);
   const handleAssign = async () => {
     if (!selectedOrder) return;
     try {
@@ -137,12 +137,12 @@ const WorkOrders: React.FC = () => {
     } catch { /* 校验失败 */ }
   };
 
-  const openSubmit = (record: WorkOrder) => {
+  const openSubmit = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     submitForm.resetFields();
     setPartsUsed([]);
     stepModalActions.open('submit');
-  };
+  }, [submitForm, stepModalActions]);
   const handleSubmitVerify = async () => {
     if (!selectedOrder) return;
     try {
@@ -160,11 +160,11 @@ const WorkOrders: React.FC = () => {
     } catch { /* 校验失败 */ }
   };
 
-  const openVerify = (record: WorkOrder) => {
+  const openVerify = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     verifyForm.resetFields();
     stepModalActions.open('verify');
-  };
+  }, [verifyForm, stepModalActions]);
   const handleVerify = async () => {
     if (!selectedOrder) return;
     try {
@@ -180,11 +180,11 @@ const WorkOrders: React.FC = () => {
     } catch { /* 校验失败 */ }
   };
 
-  const openReject = (record: WorkOrder) => {
+  const openReject = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     rejectForm.resetFields();
     stepModalActions.open('reject');
-  };
+  }, [rejectForm, stepModalActions]);
   const handleReject = async () => {
     if (!selectedOrder) return;
     try {
@@ -200,11 +200,11 @@ const WorkOrders: React.FC = () => {
     } catch { /* 校验失败 */ }
   };
 
-  const openCancel = (record: WorkOrder) => {
+  const openCancel = useCallback((record: WorkOrder) => {
     setSelectedOrder(record);
     cancelForm.resetFields();
     stepModalActions.open('cancel');
-  };
+  }, [cancelForm, stepModalActions]);
   const handleCancel = async () => {
     if (!selectedOrder) return;
     try {
